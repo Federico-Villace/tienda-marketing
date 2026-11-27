@@ -1,7 +1,22 @@
 @import "tailwindcss";
 
 /*
- * Claro: la paleta de 999motos.com.ar (azul #046bd2, pizarra #1e293b, gris #475569, borde #D1D5DB).
+ * dark: sigue al botón de tema, no solo al equipo: con data-tema="claro" no aplica aunque
+ * el sistema esté en oscuro, y con data-tema="oscuro" aplica aunque esté en claro.
+ */
+@custom-variant dark {
+  &:where([data-tema='oscuro'], [data-tema='oscuro'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:not(:where([data-tema='claro'], [data-tema='claro'] *)) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * Claro: la paleta de 999motos.com.ar (amarillo de acento, pizarra #1e293b, gris #475569, borde #D1D5DB).
  * Oscuro: el de siempre. Por defecto sigue al equipo; el botón de tema (components/boton-tema.tsx)
  * fija uno con data-tema="claro" | "oscuro" en <html>. Tailwind deja estas variables en una capa,
  * así que los :root de abajo (sin capa) las pisan.
@@ -11,7 +26,7 @@
   --color-papel: #ffffff;
   --color-borde: #d1d5db;
   --color-tenue: #475569;
-  --color-marca: #046bd2;
+  --color-marca: #f7dc2e;
   --color-ok: #1a7f52;
   --color-falta: #b4341f;
   --color-aviso: #9a6a12;
@@ -29,7 +44,7 @@
     --color-papel: #121214;
     --color-borde: #2a2a2e;
     --color-tenue: #9a9aa0;
-    --color-marca: #5aa5f0;
+    --color-marca: #f7dc2e;
     --color-ok: #4ec98d;
     --color-falta: #f2765c;
     --color-aviso: #e0ad4a;
@@ -42,7 +57,7 @@
   --color-papel: #121214;
   --color-borde: #2a2a2e;
   --color-tenue: #9a9aa0;
-  --color-marca: #5aa5f0;
+  --color-marca: #f7dc2e;
   --color-ok: #4ec98d;
   --color-falta: #f2765c;
   --color-aviso: #e0ad4a;

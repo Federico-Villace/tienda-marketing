@@ -33,7 +33,7 @@ export function Stepper({
           {verPasos ? 'Ocultar los pasos' : 'Ver los pasos'}
         </button>
         <div role="progressbar" aria-label="Avance de la promoción" aria-valuemin={1} aria-valuemax={6} aria-valuenow={visible} className="h-1.5 w-full overflow-hidden rounded-full bg-(--color-borde)">
-          <div className="h-full bg-(--color-ok)" style={{ width: `${(visible / 6) * 100}%` }} />
+          <div className="h-full bg-(--color-marca)" style={{ width: `${(visible / 6) * 100}%` }} />
         </div>
       </div>
       <ol className={`${verPasos ? 'flex' : 'hidden'} flex-wrap gap-x-1 gap-y-2 sm:flex`}>

@@ -35,7 +35,7 @@ export function Navegacion({ activa }: { activa: string }) {
   const mas = SECCIONES.filter((s) => s.grupo === 'mas')
   return (
     <nav aria-label="Principal" className="mb-8 flex items-center gap-x-4 border-b border-(--color-borde) pb-3 sm:gap-x-6">
-      <Link href="/" className="mr-1 text-base font-bold tracking-tight text-(--color-marca) sm:mr-4">
+      <Link href="/" className="mr-1 rounded-full bg-(--color-marca) px-3 py-0.5 text-base font-bold tracking-tight text-black sm:mr-4">
         999 Motos
       </Link>
       {principales.map((s) => {
