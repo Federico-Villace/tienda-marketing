@@ -1,29 +1,51 @@
 @import "tailwindcss";
 
+/*
+ * Claro: la paleta de 999motos.com.ar (azul #046bd2, pizarra #1e293b, gris #475569, borde #D1D5DB).
+ * Oscuro: el de siempre. Por defecto sigue al equipo; el botón de tema (components/boton-tema.tsx)
+ * fija uno con data-tema="claro" | "oscuro" en <html>. Tailwind deja estas variables en una capa,
+ * así que los :root de abajo (sin capa) las pisan.
+ */
 @theme {
-  --color-tinta: #101014;
-  --color-papel: #fbfbfa;
-  --color-borde: #e4e4e2;
-  --color-tenue: #6b6b70;
+  --color-tinta: #1e293b;
+  --color-papel: #ffffff;
+  --color-borde: #d1d5db;
+  --color-tenue: #475569;
+  --color-marca: #046bd2;
   --color-ok: #1a7f52;
   --color-falta: #b4341f;
   --color-aviso: #9a6a12;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  @theme {
+  :root:not([data-tema='claro']) {
+    color-scheme: dark;
     --color-tinta: #f2f2f0;
     --color-papel: #121214;
     --color-borde: #2a2a2e;
     --color-tenue: #9a9aa0;
+    --color-marca: #5aa5f0;
     --color-ok: #4ec98d;
     --color-falta: #f2765c;
     --color-aviso: #e0ad4a;
   }
+}
+
+:root[data-tema='oscuro'] {
+  color-scheme: dark;
+  --color-tinta: #f2f2f0;
+  --color-papel: #121214;
+  --color-borde: #2a2a2e;
+  --color-tenue: #9a9aa0;
+  --color-marca: #5aa5f0;
+  --color-ok: #4ec98d;
+  --color-falta: #f2765c;
+  --color-aviso: #e0ad4a;
 }
 
 body {

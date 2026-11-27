@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { claseItem } from './clase-item'
 import { MenuMas } from './menu-mas'
+import { BotonTema } from './boton-tema'
 
 export type Seccion = {
   readonly href: string
@@ -34,7 +35,7 @@ export function Navegacion({ activa }: { activa: string }) {
   const mas = SECCIONES.filter((s) => s.grupo === 'mas')
   return (
     <nav aria-label="Principal" className="mb-8 flex items-center gap-x-4 border-b border-(--color-borde) pb-3 sm:gap-x-6">
-      <Link href="/" className="mr-1 text-base font-semibold tracking-tight sm:mr-4">
+      <Link href="/" className="mr-1 text-base font-bold tracking-tight text-(--color-marca) sm:mr-4">
         999 Motos
       </Link>
       {principales.map((s) => {
@@ -46,11 +47,14 @@ export function Navegacion({ activa }: { activa: string }) {
         )
       })}
       <MenuMas items={mas} activa={activa} />
-      <form method="post" action="/api/auth/logout" className="ml-auto hidden sm:block">
-        <button type="submit" className="py-1 text-sm text-(--color-tenue) hover:opacity-70">
-          Salir
-        </button>
-      </form>
+      <div className="ml-auto flex items-center gap-x-4">
+        <BotonTema />
+        <form method="post" action="/api/auth/logout" className="hidden sm:block">
+          <button type="submit" className="py-1 text-sm text-(--color-tenue) hover:opacity-70">
+            Salir
+          </button>
+        </form>
+      </div>
     </nav>
   )
 }
