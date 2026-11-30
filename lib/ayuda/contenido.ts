@@ -253,6 +253,7 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
               'Tocá **Seguir · cómo nos fue**.',
             ],
           },
+          { tipo: 'nota', texto: 'Lo marcado con * es obligatorio: marca, modelo, precio y foto. Si falta algo, el botón queda apagado y debajo dice qué falta.' },
           { tipo: 'lista', lista: 'gratis', items: ['Todo este paso. Subir una foto no cuesta nada.'] },
         ],
       },
@@ -271,6 +272,7 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
               'Unos ~US$ 0,002 a US$ 0,003. Si ya estaba hecho con los mismos datos, dice «no costó nada».',
             ],
           },
+          { tipo: 'nota', texto: 'Este paso es opcional: podés tocar **Seguir sin revisar**. Con **Anterior** volvés al paso 1.' },
         ],
       },
       {
@@ -302,6 +304,7 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
             tipo: 'lista',
             lista: 'limites',
             items: [
+              'Si lo escribís a mano, el titular y el texto del posteo son obligatorios (*): mientras falte uno, **Guardar texto** queda apagado y dice cuál.',
               'El texto no puede tener emojis ni un precio distinto del que cargaste: el único precio válido es el del paso 1.',
               'Si queda un «[precio]» sin completar, el sistema te pide que lo escribas antes de seguir.',
             ],
@@ -314,19 +317,24 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
           {
             tipo: 'parrafo',
             texto:
-              'Acá se arma la placa (la imagen). Se hace en dos mitades: la moto con su fondo (la hace la IA y cuesta) y el texto, el precio y los logos encima (los dibuja la plantilla y es gratis).',
+              'Acá se arma la placa (la imagen). Se hace en dos mitades: la moto con su fondo (la hace la IA y cuesta) y el texto, el precio y los logos encima (los dibuja la plantilla y es gratis). El paso se parte en 4 partes cortas, arriba: **Diseño**, **Textos**, **Imagen** y **Revisar**. Podés tocar cualquiera para ir y volver sin perder nada, o usar **Anterior** y **Siguiente**.',
           },
           {
             tipo: 'pasos',
             items: [
-              'En **¿Cómo querés que se vea?** elegí el diseño (ver «Plantillas de diseño») y el fondo.',
-              'Tocá **Ver precio**. Te muestra cuánto saldría y el **Gasto del mes**. No se gasta nada todavía.',
+              '**Diseño:** elegí el diseño (ver «Plantillas de diseño»). **Siguiente** queda apagado hasta que elijas uno, y dice qué falta.',
+              '**Textos:** ajustá lo que va escrito en la placa (titular, frase, línea extra). Es gratis y se guarda solo; al cambiar de parte se guarda lo que escribías.',
+              '**Imagen:** elegí el fondo y tocá **Ver precio**. Te muestra cuánto saldría y el **Gasto del mes**. No se gasta nada todavía.',
               'Si te cierra, tocá **Confirmar US$ X**. Recién ahí se cobra. El precio que viste vale 15 minutos.',
-              'Esperá a que se genere (puede tardar hasta 2 minutos). Salen variantes para elegir.',
-              'Elegí la que más te guste con **Usar esta imagen**.',
-              'Ajustá los textos si hace falta (es gratis) y tocá **Ver la versión final**.',
-              'Seguí al paso 5.',
+              'Esperá a que se genere (puede tardar hasta 2 minutos). Salen variantes para elegir: elegí la que más te guste con **Usar esta imagen**. Hace falta una imagen elegida para seguir.',
+              '**Revisar:** mirá cómo queda y tocá **Ver la versión final**.',
+              'Seguí al paso 5 con **Seguir a aprobar**.',
             ],
+          },
+          {
+            tipo: 'nota',
+            texto:
+              'En una placa de varias motos con grilla no hay parte de **Imagen**: la arman tus fotos y no cuesta nada. En el celu la vista previa se ve en **Revisar**; en la computadora queda al costado en todas las partes.',
           },
           {
             tipo: 'costos',
@@ -350,7 +358,7 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
             items: [
               'Revisá cómo se ve el posteo completo: imagen y texto.',
               'Si está bien, tocá **Aprobar**. Queda registrado quién y cuándo.',
-              'Si algo no te gusta, **Volver a editar**. Si ya no la querés, **Descartar promoción**.',
+              'Si algo no te gusta, **Volver a editar**: te lleva a **Revisar**, el final del paso 4. Si ya no la querés, **Descartar promoción**.',
             ],
           },
           { tipo: 'lista', lista: 'gratis', items: ['Aprobar, reabrir y descartar no cuestan nada.'] },
@@ -364,6 +372,7 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
             items: [
               'Tocá **Descargar imagen**. En la computadora baja el archivo; en el celu se abre el menú de compartir y elegís «Guardar imagen».',
               'Tocá **Copiar texto para publicar** y pegalo en Instagram o Facebook.',
+              'Mirá **Lo que armaste**: el resumen de la promoción (moto, precio, diseño, imágenes, aprobación) y lo que costó la IA de esta promoción (si a alguna imagen le falta el costo real, dice «aprox.»).',
               'Subí la imagen y el texto a la red a mano. Para otra promoción, **Armar otra promoción**.',
             ],
           },

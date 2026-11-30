@@ -4,6 +4,32 @@ Una entrada por decisión que costaría plata revertir. Orden cronológico inver
 
 ---
 
+## ADR-042 · Pasos más cortos: el paso 4 en cuatro partes, obligatorios claros y un resumen al final
+
+**Fecha:** 2026-11-30 · **Estado:** Aceptada · **Extiende:** ADR-041 · **Solo UI:** sin base de datos, sin migraciones y sin tocar la compuerta de costo
+
+**Contexto.** El paso 4 juntaba en una sola pantalla las plantillas, los ajustes de diseño, los textos, las opciones de imagen, la compuerta y las versiones: mucho scroll,
+y no se sabía qué era obligatorio ni por qué un botón estaba apagado. Federico pidió pasos más cortos, poder ir y volver fácil, obligatorios marcados y un resumen al final.
+
+| Decisión | Elegido | Alternativa | Por qué |
+|---|---|---|---|
+| Partir el paso 4 | **4 partes en el mismo componente: Diseño → Textos → Imagen → Revisar.** La parte vive en el estado; la URL la sigue con `window.history.replaceState` (`?paso=4&parte=x`) | Un paso nuevo por parte (6 → 9 pasos) | Seguir siendo "6 pasos" no rompe la lista, el stepper ni los links. Sin desmontar, lo escrito no se pierde. El orden importa: en la copia fiel la IA escribe los textos al generar |
+| Cambiar de parte | Siempre `await guardarPendiente()`: si falla no cambia. Un solo cambio a la vez (doble click no salta dos partes) | Dejar al guardado automático (800 ms) | Con el debounce se perdía texto o salía un 409 |
+| Navegación | Mini stepper clickeable (navegar es gratis) y **Anterior / Siguiente**; Siguiente se apaga con el motivo a la vista (`aria-describedby`) | Solo Siguiente | Ir y volver sin trabas |
+| Links viejos | `?paso=4` sin `parte` abre en la primera parte con algo faltante (si no falta nada, Revisar) | Siempre Diseño | No se rompen los links ni los marcadores |
+| Varias motos | Misma idea; la **grilla no tiene parte de Imagen** (la arman las fotos) | Mostrarla vacía | No hay nada que elegir ni pagar |
+| Obligatorios | `*` al lado de la etiqueta (no adentro: no cambia el nombre accesible), `aria-required` y "Para seguir falta: …" debajo del botón. Lógica pura en `lib/promocion/faltantes.ts` y `partes-placa.ts` | Mensajes al enviar | Se ve antes de equivocarse |
+| Volver a editar | Desde aprobar y desde el paso final lleva a **Revisar**; "Generar otra" de la tanda, a **Imagen** | Siempre a la primera parte | Quien vuelve casi siempre quiere mirar la placa |
+| Resumen del paso 6 | `lib/promocion/resumen-final.ts` (puro, con tests): moto(s), texto, diseño, fondo, imágenes, aprobación y **costo de IA de ESTA promoción** = textos + imágenes + formatos extra, con "aprox." si a una generación le falta el costo real | Mostrar `gastadoUsd` | `gastadoUsd` es el gasto **mensual** de la organización (lo usa la compuerta del tope), no el de la promoción. Las imágenes de una tanda se pagan en la tanda, una estimación sin confirmar no costó, y el análisis del paso 2 se comparte entre promociones: no se suman |
+
+**Lo que no cambia.** La compuerta de costo sigue igual (Ver precio → Confirmar US$ X). Ninguna parte gasta sola ni escribe en la base desde el cliente. Si cambiaron los textos
+de una copia fiel después de generar, el aviso de "textos viejos" se ve en Imagen y en Revisar.
+
+**Consecuencias.** En el celu la vista previa se ve solo en Revisar (en escritorio queda fija al costado). Quedó afuera (opcional, para después): plegar acento, letra e
+inclinación de los ajustes de diseño en un "Más ajustes".
+
+---
+
 ## ADR-041 · Varias motos en una sola placa: copia fiel con todas las fotos o grilla de fotos reales
 
 **Fecha:** 2026-11-20 · **Estado:** Aceptada · **Cierra:** el punto (B) de "Placas en lote" (ADR-032, entrega 2) · **Extiende:** ADR-040

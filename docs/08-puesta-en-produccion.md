@@ -1067,6 +1067,27 @@ quedó cargada `MODELO_LECTURA_REFERENCIA=gemini-4-carbon`, borrarla** (Federico
 - [ ] **33.10 · Tiempos y tope:** generar 2 variantes Pro con 4 motos y mirar que cierre en menos de 300 s (R41); con el tope mensual casi agotado "Confirmar" responde 402 sin generar.
 - [ ] **33.11 · Lector:** entrar como lector: ve las motos, el paso 4 y la vista previa, pero ningún botón de crear, "Ver precio", guardar ni "Ver la versión final".
 
+## 34 · Probar los pasos más cortos (ADR-042)
+
+No hay migración ni variables nuevas: es solo pantalla.
+
+- [ ] **34.1 · Obligatorios (paso 1):** `/promocionar/nueva` → una marca. Con el formulario vacío "Seguir" está apagado y debajo dice "Para seguir falta: la marca, el modelo, el precio, la foto."
+  Completar de a uno y ver que la lista se achica. Un precio con puntos ("4.500.000") sigue marcando el precio. Lo mismo en "Varias motos en una placa" (falta la marca / de cada moto la foto, el modelo y el precio).
+- [ ] **34.2 · Obligatorios (paso 3):** "Escribirlo yo": con el titular o el texto del posteo vacío "Guardar texto" está apagado y dice qué falta.
+- [ ] **34.3 · Paso 4 en partes:** una promoción nueva abre en **Diseño**. "Siguiente" está apagado hasta elegir un diseño. Recorrer Diseño → Textos → Imagen → Revisar con Siguiente y con el mini stepper
+  (todas las partes se pueden tocar). En Imagen "Siguiente" pide elegir una imagen (en la copia fiel, una con los textos revisados).
+- [ ] **34.4 · No se pierde lo escrito:** en Textos escribir el titular o la línea extra y **de inmediato** (sin esperar) tocar Siguiente o otra parte: al volver el texto está y no aparece ningún error de conflicto.
+  Con una línea extra con emoji no deja salir con Siguiente y lo dice.
+- [ ] **34.5 · Compuerta intacta:** en Imagen "Ver precio" muestra el monto y nada se gasta hasta "Confirmar US$ X". Cambiar de parte mientras se genera no duplica ni cobra otra vez.
+- [ ] **34.6 · Copia fiel:** cambiar un texto después de generar: el aviso "Cambiaste los textos…" se ve en Imagen y en Revisar, y "Ver la versión final" queda bloqueado.
+- [ ] **34.7 · URL y links viejos:** al cambiar de parte la barra de direcciones pasa a `?paso=4&parte=…` sin recargar. Recargar abre en la misma parte. Abrir a mano `?paso=4` (sin parte): abre en la primera parte con algo faltante.
+- [ ] **34.8 · Celu:** la vista previa se ve solo en Revisar; el encabezado dice "Imagen y texto de la placa · Textos". "Siguiente" y su motivo no quedan tapados por la barra de abajo.
+- [ ] **34.9 · Varias motos:** con la grilla no hay parte "Imagen" (3 partes). Con la copia fiel hay 4.
+- [ ] **34.10 · Ir y volver:** hay "Anterior" en los pasos 2, 3 y 4 (en la primera parte del 4 lleva al paso 3). "Seguir a la imagen" abre en Diseño. En el paso 5 "Volver a editar" (y reabrir desde el paso 6) abre en **Revisar**.
+  En la tanda, "Generar otra para esta pieza" abre en Imagen.
+- [ ] **34.11 · Resumen del paso 6:** aprobar y entrar al paso 6: "Lo que armaste" lista marca, moto(s) con precio y promo, texto, diseño, fondo, imágenes, aprobación y "Costo de IA". Comparar el costo con las generaciones
+  de la promoción (no con el gasto del mes). Una generación cortada sin costo real hace que diga "aprox.". Como lector se ve igual, sin botones nuevos.
+
 ## Antes de la demo
 
 - [ ] Confirmar con Julián que "resultado" = conversación de mensajes iniciada o
