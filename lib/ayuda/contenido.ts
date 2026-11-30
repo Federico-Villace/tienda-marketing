@@ -59,6 +59,7 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
         titulo: 'El menú de arriba',
         items: [
           '**Promociones**: acá armás una promoción paso a paso. Es lo que más se usa.',
+          '**Reels**: un video vertical de la moto en movimiento, con tu placa aprobada al final.',
           '**Resultados**: el tablero con lo que funcionó y lo que no.',
           '**Más**: Imágenes, Textos, Planes de campaña, Publicaciones, Hoja de ruta, Configuración y esta Ayuda.',
           '**Salir**: cierra tu sesión.',
@@ -231,7 +232,7 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
         tipo: 'lista',
         lista: 'limites',
         items: [
-          'Solo imágenes: no se hacen videos.',
+          'Acá se hacen imágenes. El video (reel) se hace aparte, en **Reels**, desde una promoción ya aprobada.',
           'Aprobar no publica nada: la deja lista para que la bajes y la subas a mano.',
           'Una promoción aprobada no se toca hasta que apretás **Volver a editar** (paso 5).',
         ],
@@ -373,6 +374,7 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
               'Tocá **Descargar imagen**. En la computadora baja el archivo; en el celu se abre el menú de compartir y elegís «Guardar imagen».',
               'Tocá **Copiar texto para publicar** y pegalo en Instagram o Facebook.',
               'Mirá **Lo que armaste**: el resumen de la promoción (moto, precio, diseño, imágenes, aprobación) y lo que costó la IA de esta promoción (si a alguna imagen le falta el costo real, dice «aprox.»).',
+              'Si querés un video, tocá **Hacer un reel con esta promoción** (ver «Reels»).',
               'Subí la imagen y el texto a la red a mano. Para otra promoción, **Armar otra promoción**.',
             ],
           },
@@ -704,6 +706,59 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
     ],
   },
   {
+    id: 'reels',
+    titulo: 'Reels (video)',
+    resumen: 'Un video vertical de tu moto en movimiento, con tu placa aprobada al final.',
+    bloques: [
+      {
+        tipo: 'parrafo',
+        texto:
+          'En **Reels** (menú de arriba) elegís una promoción ya aprobada y la IA hace que la moto se mueva: da la vuelta, se prende con luces, queda en una ruta al atardecer o en una calle de noche. Al final del video se pega tu placa aprobada, con el precio y el logo exactos: la IA nunca escribe ningún texto.',
+      },
+      {
+        tipo: 'pasos',
+        titulo: 'Cómo se hace',
+        items: [
+          'Entrá a **Reels** y tocá **Hacer un reel** en la promoción. Tiene que estar aprobada y ser de una sola moto.',
+          'Elegí **cómo se mueve la moto**: Giro 360°, Estudio con luces, Ruta al atardecer o Ciudad de noche.',
+          'Elegí **cuánto dura el clip**: 8 o 15 segundos (cada opción dice cuánto cuesta). Después se suman 2 segundos con tu placa.',
+          'Tocá **Ver precio**. Te dice cuánto cuesta y cuánto te queda del mes. Recién cuando tocás **Confirmar US$ X** se hace el video.',
+          'Podés quedarte mirando o salir de la pantalla: el reel tarda unos minutos y después aparece listo en **Tus reels**.',
+          'Mirá el video con atención: la IA puede cambiar detalles de la moto. Si está bien, tocá **Descargar el reel** y **Aprobar este reel**.',
+        ],
+      },
+      {
+        tipo: 'lista',
+        lista: 'puedes',
+        items: [
+          'Hacer otro reel de la misma promoción con otro movimiento (cada uno se paga aparte).',
+          'Aprobar un reel por promoción: aprobar otro reemplaza al anterior.',
+          'Si falló solo el armado, tocar **Armar de nuevo (gratis)**: el clip ya está guardado.',
+          'Si volviste a aprobar la promoción con otro precio, tocar **Volver a armar con la placa actual (gratis)**.',
+        ],
+      },
+      {
+        tipo: 'lista',
+        lista: 'limites',
+        items: [
+          'El reel sale **sin audio**: la música la ponés al publicarlo.',
+          'Solo promociones de **una moto**: las de varias motos todavía no.',
+          'Publicar directo en Instagram o Facebook: bajás el video y lo subís a mano.',
+        ],
+      },
+      {
+        tipo: 'lista',
+        lista: 'paga',
+        items: ['Cada reel nuevo: ~US$ 0,70 (8 s) o ~US$ 1,28 (15 s). Si falla antes de generarse, no se cobra.'],
+      },
+      {
+        tipo: 'lista',
+        lista: 'gratis',
+        items: ['Ver el precio, armar de nuevo, descargar y aprobar.'],
+      },
+    ],
+  },
+  {
     id: 'costos',
     titulo: 'Costos y la compuerta',
     resumen: 'Qué es gratis, qué cuesta y cómo te protege la pantalla de gastar sin querer.',
@@ -741,6 +796,8 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
           ['Copia fiel, 1 variante (Pro) / 2 variantes', '~US$ 0,24 / ~US$ 0,48'],
           ['Copia fiel de varias motos, 1 variante', '~US$ 0,24 a 0,25'],
           ['Revisar de nuevo los textos de una imagen', 'US$ 0,05'],
+          ['Reel de 8 segundos / de 15 segundos', '~US$ 0,70 / ~US$ 1,28'],
+          ['Armar de nuevo un reel, descargarlo, aprobarlo', 'Gratis'],
         ],
       },
       {
@@ -761,7 +818,7 @@ export const SECCIONES_AYUDA: readonly SeccionAyuda[] = [
         items: [
           '**Publicar o pautar directo en Instagram o Facebook**: hoy bajás la imagen y copiás el texto a mano. Está planeado para más adelante.',
           '**Programar publicaciones** (la pantalla Publicaciones todavía es una muestra).',
-          '**Video**: solo se hacen imágenes.',
+          '**Video con audio, texto animado o varias motos**: el reel sale sin audio, el precio y el logo son los de tu placa y solo se hace de promociones de una moto.',
           '**Pedile un cambio** en una placa de varias motos.',
           '**Editar las motos** de una placa de varias motos después de crearla.',
           '**Editor de arrastrar y soltar**: mover o redimensionar textos a mano, o subir fuentes propias.',

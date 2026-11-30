@@ -59,6 +59,19 @@ describe('<PasoFinal>', () => {
     expect(screen.getByText(/Publicar en Meta llega en la próxima etapa/)).toBeInTheDocument()
   })
 
+  it('ofrece hacer un reel con esta promoción (un link a /reels, que lo ve también el lector)', () => {
+    render(<PasoFinal {...props} />)
+    expect(screen.getByRole('link', { name: /Hacer un reel con esta promoción/ })).toHaveAttribute('href', '/reels/p1')
+    render(<PasoFinal {...props} puedeEditar={false} />)
+    expect(screen.getAllByRole('link', { name: /Hacer un reel con esta promoción/ })).toHaveLength(2)
+  })
+
+  it('una placa de varias motos no ofrece reel (por ahora son de una sola moto)', () => {
+    const varias = vistaDePromocion(filaPromocion({ id: 'p2', estado: 'aprobada', copy, plantilla: 'varias_motos', placa_ruta: 'r', placa_hash: 'h', motos_extra: [{ fotoId: 'f2', modelo: 'X', precio: { moneda: 'ARS', monto: 1 }, promo: { tipo: 'ninguna', detalle: '' } }] } as never))
+    render(<PasoFinal {...props} promocion={varias} />)
+    expect(screen.queryByRole('link', { name: /Hacer un reel/ })).toBeNull()
+  })
+
   it('ofrece armar otra promoción y ver todas', () => {
     render(<PasoFinal {...props} />)
     expect(screen.getByRole('link', { name: 'Armar otra promoción' })).toHaveAttribute('href', '/promocionar/nueva')

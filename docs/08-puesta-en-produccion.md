@@ -1088,6 +1088,34 @@ No hay migración ni variables nuevas: es solo pantalla.
 - [ ] **34.11 · Resumen del paso 6:** aprobar y entrar al paso 6: "Lo que armaste" lista marca, moto(s) con precio y promo, texto, diseño, fondo, imágenes, aprobación y "Costo de IA". Comparar el costo con las generaciones
   de la promoción (no con el gasto del mes). Una generación cortada sin costo real hace que diga "aprox.". Como lector se ve igual, sin botones nuevos.
 
+## 35 · Probar los Reels (ADR-043)
+
+**Antes de probar (lo hace Federico, nada de esto lo hace el código):**
+- [ ] **35.0a · Migración:** aplicar `supabase/migrations/20261201120000_videos.sql` (crea la tabla `videos`, el bucket privado `videos` y las funciones `vencer_videos` y `aprobar_video`).
+- [ ] **35.0b · Variables:** no hay obligatorias nuevas (usa `GEMINI_API_KEY`, `PRESUPUESTO_MENSUAL_USD`, `NEXT_PUBLIC_SUPABASE_URL` y `SUPABASE_SECRET_KEY`). Opcional: `MODELO_VIDEO` (por defecto `gemini-omni-1.2-flash`).
+  La clave de Gemini tiene que ser de un proyecto **con facturación** (Omni no tiene capa gratis). Si el deploy se pasa de 250 MB: `VERCEL_SUPPORT_LARGE_FUNCTIONS=1`.
+- [ ] **35.0c · Deploy de prueba (preview):** verificar que ffmpeg viaja en la función: confirmar un reel (o "Armar de nuevo") y mirar que no falle con "No se pudo armar el reel".
+  Si falla, mirar el log: el binario está en `node_modules/.pnpm/@ffmpeg-installer+linux-x64@*/` y se incluye con `outputFileTracingIncludes` en `next.config.ts` (`/api/videos/**`). El paquete llega sin permiso de
+  ejecución si pnpm bloquea su `postinstall`: el código lo copia a la carpeta temporal con `chmod 755` (`binarioEjecutable`).
+- [ ] **35.0d · Medir la latencia (R54):** hacer un reel de **8 s** y uno de **15 s** y anotar cuánto tarda cada uno de "Confirmar" a "Listo". La etapa "Generando la moto" tiene que cerrar en **menos de ~230 s** (el pedido se corta ahí).
+  Si tarda más, o si el 15 s corta por tiempo: **pasar al modo background** (`background=true` y `store=true` en `lib/videos/gemini.ts`, y preguntar el estado desde la pantalla) o dejar solo 8 s sacando el 15 de `DURACIONES_VIDEO_S` (`lib/videos/precios.ts`).
+  Mirar también el `usage` del clip (tokens de video y de la foto) contra lo estimado en `docs/05-costos-ia.md`.
+
+- [ ] **35.1 · Menú y lista:** aparece **Reels** en el menú de arriba (no en "Más"). `/reels` lista las promociones **aprobadas** con su miniatura, modelo y precio. Sin promociones aprobadas dice qué hacer. Una placa de varias motos
+  aparece con "Por ahora los reels son de una sola moto" y sin botón.
+- [ ] **35.2 · Elegir y ver el precio:** "Hacer un reel" abre una sola pantalla: 4 movimientos (Giro 360°, Estudio con luces, Ruta al atardecer, Ciudad de noche), 8 s / 15 s cada uno con su precio, "Así termina" con la placa y "Ver precio".
+  Cambiar el movimiento o la duración después de ver el precio **descarta** ese precio. 8 s ≈ US$ 0,70 y 15 s ≈ US$ 1,28.
+- [ ] **35.3 · Compuerta:** "Ver precio" muestra "hasta US$ X" y lo que queda del mes; **nada se gasta** hasta "Confirmar US$ X". Dos clicks seguidos en Confirmar generan **un** solo reel. Con el tope casi agotado no aparece Confirmar.
+- [ ] **35.4 · Progreso:** al confirmar aparece el avance (Generando la moto → Armando el video → Listo) con "Podés salir de esta pantalla". Salir y volver a `/reels`: el estado sigue ahí. Al terminar el título de la pestaña dice "✓ Reel listo".
+- [ ] **35.5 · El reel:** se ve vertical, **sin audio**, con el clip de la moto y **2 s con la placa aprobada** al final (precio y logo exactos, ninguna letra inventada por la IA). Mirar que la moto sea la misma de la foto (si cambió
+  colores o detalles, no aprobarlo). "Descargar el reel" baja un mp4; en el celu se abre el menú de compartir.
+- [ ] **35.6 · Aprobar y rearmar:** "Aprobar este reel" lo marca; aprobar otro de la misma promoción desaprueba el anterior. Volver a editar y aprobar la promoción con otro precio y apretar "Volver a armar con la placa actual (gratis)":
+  el reel sale con la placa nueva, **sin costo** y sin aprobación (hay que aprobarlo otra vez).
+- [ ] **35.7 · Falla:** forzar un error (por ejemplo, borrar la foto de la moto antes de confirmar: responde 410 y **no cobra**). Un reel que falla muestra por qué y el costo registrado. Si falló solo el armado, "Armar de nuevo (gratis)".
+- [ ] **35.8 · Costo real:** en Resultados/Imágenes el costo del mes sube por lo real del reel (no por el estimado). Un reel cortado a mitad (cerrar la pestaña no lo corta; solo si la función muere) queda "Falló" a los 6 minutos y registra el estimado.
+- [ ] **35.9 · Lector:** entrar como lector: ve la lista, las opciones y los reels listos con "Descargar", pero ningún "Ver precio", "Confirmar", "Aprobar" ni "Armar".
+- [ ] **35.10 · Paso 6:** en una promoción aprobada de una moto, el paso 6 trae "Hacer un reel con esta promoción" y lleva a `/reels/[id]`. En una de varias motos no aparece. El historial de Imágenes **no** muestra los reels.
+
 ## Antes de la demo
 
 - [ ] Confirmar con Julián que "resultado" = conversación de mensajes iniciada o

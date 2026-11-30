@@ -4,6 +4,43 @@ Una entrada por decisión que costaría plata revertir. Orden cronológico inver
 
 ---
 
+## ADR-043 · Reels: la IA mueve la moto y la placa aprobada cierra el video
+
+**Fecha:** 2026-12-01 · **Estado:** Aceptada · **Extiende:** ADR-022 (la compuerta) y ADR-042
+
+**Contexto.** Federico pidió video. Veo 3.1 se apagó el 22-oct-2026 y el reemplazo es Gemini Omni (modelo `gemini-omni-1.2-flash`, API Interactions, la misma de las imágenes). Un video
+puede deformar o inventar texto: el precio, el logo y las condiciones **no pueden** salir de la IA (regla de la placa). Se pidió además una sección aparte, lo más intuitiva posible.
+
+| Decisión | Elegido | Alternativa | Por qué |
+|---|---|---|---|
+| Modelo | **`gemini-omni-1.2-flash`** (variable opcional `MODELO_VIDEO`; un motor sin precio no se usa) | `gemini-omni-1.1-flash` | El 3-dic-2026 todo pedido a 1.1 se rutea a 1.2 y se cobra a tarifa 1.2. Veo 3.1 está apagado |
+| Qué hace la IA | **Solo mueve la moto** (clip sin texto, desde la foto real de una promoción aprobada) | Interpolar el clip hacia la placa | Interpolar deforma los textos en los cuadros intermedios: el precio lo escribiría la IA |
+| Cierre | **La placa aprobada en 9:16 pegada al final** (2 s) con ffmpeg en la función (`@ffmpeg-installer/ffmpeg`) | Unir en el navegador (WebCodecs); entregar clip y placa sueltos | En el navegador es frágil en celulares; sueltos no es "un click". Si ffmpeg no entra en el deploy, el plan B es la entrega suelta |
+| Placa de cierre | La aprobada si es 9:16; plantilla de diseño o grilla: la misma placa en 9:16 (gratis); otra: centrada sobre su propio fondo desenfocado | Pedir otra imagen paga | No cuesta nada y el precio/logo salen del mismo dibujo aprobado |
+| Duración | **El usuario elige 8 s o 15 s** (default 8). El estimado depende de la duración | Fija en 8 s | Lista en `DURACIONES_VIDEO_S`: abrir otra duración es agregar un número |
+| Resolución | **720p** (constante `RESOLUCION_VIDEO`) | 1080p (+50%) | Alcanza para un reel; queda lista para abrirla |
+| Audio | **Sin audio**: el reel sale mudo (`-an`); el audio de la IA se descarta | Dejar el de la IA | Por ahora; la música se pone al publicar y llegará como mejora aparte |
+| Estilos | Giro 360°, Estudio con luces, Ruta al atardecer, Ciudad de noche. Prompt **fijo en inglés** por estilo, sin dato de la promoción | Prompt libre | Lo que se manda al modelo es testeable y no puede arrastrar un precio ni una marca |
+| Una o varias motos | **Solo promociones de una moto** (las de varias motos aparecen "todavía no") | Reel de grilla | Queda para después |
+| Modo | **Síncrono dentro de `after()`**: se confirma, se responde 202 y Gemini + ffmpeg corren hasta el `maxDuration` (300 s). La pantalla pregunta el estado cada 5 s | `background=true` (guarda el pedido 55 días); cron | Hobby permite un cron por día. La doc recomienda el modo síncrono. Si la latencia real pasa de ~230 s se pasa a background (R54) |
+| Cobro | **Una fila de `generaciones` (tipo `video`)**: misma RPC `confirmar_generacion` (doble click, vencimiento a 15 min, tope mensual) y mismo `gasto_generaciones_mes` | Tabla de cobro aparte | El tope mensual ya cubre todo sin tocar una línea de SQL del cobro |
+| Estimado | `8 s = US$ 0,70` y `15 s = US$ 1,28` (720p): video + entrada + pensamiento, **+20%** de margen, recalculado en el servidor | Mostrar el real | El real sale del `usage`; se registra siempre como número (nunca null) |
+| Dónde vive | **Sección propia "Reels"** en el menú principal (`/reels`, `/reels/[promoción]`); el paso 6 solo trae un link | Un paso más del asistente | El reel parte de una promoción ya aprobada; no es parte de armarla |
+
+**Cómo funciona.** (1) *Ver precio* (`POST /api/videos`) arma la placa de cierre gratis, guarda la generación de video `estimada` y el reel `pendiente`; **no llama a Gemini**. (2) *Confirmar US$ X*
+(`POST /api/videos/[id]/confirmar`) recalcula el precio, descarga la foto y la placa **antes** de la compuerta y recién después la RPC; responde 202. (3) En `after()`: Gemini → clip a Storage
+→ la generación se cierra `ok` con su costo real → ffmpeg → `listo`. Cada cambio de estado es un UPDATE condicionado al estado anterior. (4) `GET /api/videos/[id]` pasa a `fallido` los reels cortados
+(`vencer_videos`, 6 min). (5) Si falla solo el armado, *Armar de nuevo* es gratis con el clip ya pagado.
+
+**Costo real.** Timeout de Gemini (504) = se registra el estimado (pudo cobrarse); cualquier otra falla sin respuesta, 0; un bloqueo de seguridad, lo que informe el `usage`; un reel cortado a mitad
+(la función murió) cobra el estimado al vencer (R53).
+
+**Lo que no cambia.** Nada se gasta sin estimar, mostrar y el click en "Confirmar US$ X". Ningún cliente escribe en la base; el reel se guarda en un bucket privado (`videos`).
+
+**Consecuencias.** Migración `20261201120000_videos.sql` (la aplica Federico), dependencia nueva `@ffmpeg-installer/ffmpeg` (68 MB; entra en los 250 MB de Hobby), y dos riesgos abiertos (R53, R54).
+
+---
+
 ## ADR-042 · Pasos más cortos: el paso 4 en cuatro partes, obligatorios claros y un resumen al final
 
 **Fecha:** 2026-11-30 · **Estado:** Aceptada · **Extiende:** ADR-041 · **Solo UI:** sin base de datos, sin migraciones y sin tocar la compuerta de costo
@@ -1563,6 +1600,8 @@ por los creativos sería el techo antes que los cimientos.
 | R50 | La grilla muestra el fondo de cada foto (no hay recorte): fotos con fondos muy distintos o verticales se ven dispares o recortadas (`cover`) | 🟡 Abierto | Vista previa en vivo antes de armar; recortar las motos es el paso siguiente si hace falta (ADR-041) |
 | R51 | La grilla de 4 motos en 1:1 usa 4 columnas angostas (letras más chicas) y un modelo de más de ~30 letras no entra | 🟡 Abierto | Avisa qué moto no entra ("Moto 2: el texto del modelo es muy largo"); 4:5 y 9:16 dan más lugar (ADR-041) |
 | R52 | El revisor tiene un tope de 2.000 tokens de salida: con 4 motos el JSON podría cortarse y la revisión quedar en error | 🟡 Abierto | Una revisión en error se repite con su compuerta (US$ 0,05); si ocurre seguido, subir `SALIDA_TOPE_VERIFICACION` para varias motos (ADR-041) |
+| R53 | Un reel que se corta a mitad (la función murió antes de cerrar) cobra el **estimado** al vencer: pudo haberse cobrado, pero el real no se sabe | 🟡 Abierto | `vencer_videos` lo pasa a "Falló" a los 6 min y registra el estimado como real (misma regla que el timeout de imágenes, R21). Si el clip alcanzó a guardarse, la generación ya quedó cerrada con su costo real y solo se vuelve a armar, gratis (ADR-043) |
+| R54 | La **latencia real** de Gemini Omni no está medida (la doc solo dice "varía"): si un clip tarda más de ~230 s el pedido se corta con timeout y se cobra el estimado | 🟡 Abierto | Medir un clip de 8 s y uno de 15 s antes de usarlo (docs/08 §35). Constantes `TIMEOUT_VIDEO_MS` y `PRESUPUESTO_VIDEO_MS` (`lib/videos/gemini.ts`) y `maxDuration` 300. Plan B: modo background (`background=true`, `store=true`) con el estado preguntado desde la pantalla (ADR-043) |
 
 ---
 

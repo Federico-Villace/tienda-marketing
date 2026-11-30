@@ -72,7 +72,24 @@ de cualquier llamada.
 Batch cuesta 50% menos pero tarda hasta 24 h (no se usa); con `store` en true
 Google guarda la interacción 55 días, por eso el Productor manda `store: false`.
 
-## Video — precio por segundo (referencial, no disponible)
+## Video — Reels con Gemini Omni (ADR-043)
+
+**Modelo:** `gemini-omni-1.2-flash` (pago; no tiene capa gratis). Precio oficial verificado el 2026-11-30 en [aistudio.google.com/docs/pricing](https://aistudio.google.com/docs/pricing):
+entrada US$ 1,50 por millón de tokens (texto e imagen), salida de texto y pensamiento US$ 9 por millón, **salida de video US$ 12 por millón**. En 720p el video cuenta **5.792 tokens por segundo**,
+o sea ~US$ 0,07 por segundo. `gemini-omni-1.1-flash` se rutea a 1.2 desde el 3-dic-2026 (se usa 1.2 directo).
+
+| Reel (720p, 9:16, sin audio) | Estimado que se muestra | Qué suma |
+|---|---|---|
+| **8 s** (por defecto) | **~US$ 0,70** (0,693554) | 46.336 tokens de video (US$ 0,556) + entrada de texto y foto (2.620 tokens, US$ 0,004) + pensamiento (2.000 tokens, US$ 0,018), **+20% de margen** |
+| **15 s** | **~US$ 1,28** (1,277388) | 86.880 tokens de video (US$ 1,043) + lo mismo |
+
+- El estimado **depende de la duración** y se recalcula en el servidor al confirmar. El real sale del `usage` de Gemini (tokens de video x 12 + entrada x 1,5 + texto y pensamiento x 9) y queda siempre como número.
+- Armar el reel (pegar la placa con ffmpeg), rearmarlo y la placa de cierre son **gratis**: no llaman a ningún modelo.
+- Un timeout de Gemini registra el estimado; un reel cortado a mitad también (R53). Un bloqueo de seguridad cobra lo que informe el `usage` (a confirmar).
+- **A confirmar con un clip real:** cuántos tokens cuenta la foto de entrada (se supuso 1.120, conservador), la forma exacta del `usage` de video y la latencia (R54).
+- Costo de un mes típico: 4 reels de 8 s = ~US$ 2,80; con el tope mensual (`PRESUPUESTO_MENSUAL_USD`) como siempre.
+
+## Video — otros motores (referencial, no disponible)
 
 | Motor | USD / segundo | Nota |
 |---|---|---|
@@ -323,5 +340,6 @@ futuro. Está registrado como riesgo en [`06-decisiones.md`](06-decisiones.md).
 - [Gemini API · Pricing](https://ai.google.dev/gemini-api/docs/pricing) — imagen (oficial, verificado el 2026-10-19)
 - [Gemini API · Pricing](https://ai.google.dev/gemini-api/docs/pricing) — modelo de visión Gemini 4 Argon (por defecto) / Carbon / Hydrogen (**a confirmar**: se cargó el precio conservador de 4 / 20 por millón; ver ADR-039)
 - [OpenAI · Pricing](https://developers.openai.com/api/docs/pricing) — texto (oficial, verificado el 2026-10-20)
+- [Gemini API · Pricing (AI Studio)](https://aistudio.google.com/docs/pricing) — video Gemini Omni 1.2 Flash (oficial, verificado el 2026-11-30)
 - [AI Video API Pricing 2026](https://apiframe.ai/blog/ai-video-api-pricing-2026) — video (comparativa)
 - [Veo 3.1 vs Kling 3.0 vs Sora 2 — costos de API 2026](https://modelslab.com/blog/api/veo-3-1-vs-kling-3-sora-2-ai-video-api-cost-2026) — video (comparativa)

@@ -159,8 +159,10 @@ marcha: cada punto queda en su fase y se planifica ahí.
   *(Hecho el 22-oct: ADR-023. La foto se comprime en el navegador, se suben solo
   JPEG con declaración de derechos, y se editan con la misma compuerta de costo.
   Las imágenes de una foto no se "eligen" todavía.)*
-- [ ] **Productor: video.** *(Cambio aparte: Veo 3.1 se apaga el 22-oct-2026; el
-  reemplazo, Gemini Omni 1.1 Flash, cuesta ~US$ 0,10 por segundo.)*
+- [x] **Productor: video (Reels).** *(Hecho el 1-dic: ADR-043. Veo 3.1 se apagó el
+  22-oct-2026; se usa Gemini Omni 1.2 Flash. La IA mueve la moto (8 o 15 s, 720p, sin
+  audio) y la placa aprobada cierra el video. Sección propia "Reels"; solo promociones
+  de una moto. Por la misma compuerta de costo: ~US$ 0,70 el de 8 s.)*
 
 - [x] **Promoción paso a paso** (pedido de David, 25-oct): una entrada única
   `/promocionar` de "qué promocionás" a una placa PNG y un texto aprobados. Integra

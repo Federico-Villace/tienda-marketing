@@ -111,6 +111,12 @@ export function PasoFinal({
         <ListaErrores errores={accion.errores} conflicto={accion.conflicto} alRecargar={accion.recargar} />
 
         <div className="flex flex-wrap items-center justify-center gap-3 border-t border-(--color-borde) pt-5">
+          {/* Los reels viven aparte (ADR-043): acá solo el link. Por ahora son de una sola moto. */}
+          {promocion.motosExtra.length === 0 && (
+            <Link href={`/reels/${promocion.id}`} className={boton}>
+              Hacer un reel con esta promoción
+            </Link>
+          )}
           <Link href="/promocionar/nueva" className={boton}>
             Armar otra promoción
           </Link>
