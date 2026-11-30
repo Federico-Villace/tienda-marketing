@@ -2,6 +2,8 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { NOMBRES_PARTES, PARTES } from '@/lib/promocion/partes-placa'
 
 export const NOMBRES_PASOS = ['Qué promocionás', 'Cómo nos fue', 'Texto para publicar', 'Imagen y texto de la placa', 'Aprobar', 'Listo'] as const
 
@@ -23,12 +25,18 @@ export function Stepper({
   pasoActual?: number
 }) {
   const [verPasos, setVerPasos] = useState(false)
+  // En el paso 4 la parte (Diseño, Textos…) vive en la URL: el celu la dice para saber dónde estás sin abrir los pasos.
+  const pedida = useSearchParams()?.get('parte')
+  const parte = visible === 4 ? PARTES.find((p) => p === pedida) : undefined
   return (
     <nav aria-label="Pasos de la promoción" className="mb-6">
       <p className="mb-2 font-mono text-xs tracking-widest text-(--color-tenue) uppercase">Paso {visible} de 6</p>
       {/* En el celu: el nombre del paso y una barra de avance; los 6 botones quedan para pantallas más anchas. */}
       <div className="mb-2 space-y-2 sm:hidden">
-        <p className="text-base font-semibold">{NOMBRES_PASOS[visible - 1]}</p>
+        <p className="text-base font-semibold">
+          {NOMBRES_PASOS[visible - 1]}
+          {parte && ` · ${NOMBRES_PARTES[parte]}`}
+        </p>
         <button type="button" aria-expanded={verPasos} onClick={() => setVerPasos((v) => !v)} className="inline-flex min-h-11 items-center text-sm underline underline-offset-2">
           {verPasos ? 'Ocultar los pasos' : 'Ver los pasos'}
         </button>

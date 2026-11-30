@@ -85,7 +85,7 @@ export function PasoAprobar({
             </button>
           )}
           {promocion.estado === 'borrador' && (
-            <Link href={`/promocionar/${promocion.id}?paso=4`} className={boton}>
+            <Link href={`/promocionar/${promocion.id}?paso=4&parte=revisar`} className={boton}>
               Volver a editar
             </Link>
           )}
@@ -95,7 +95,7 @@ export function PasoAprobar({
                 Ver el resultado
               </Link>
               {puedeEditar && (
-                <button type="button" className={boton} disabled={accion.cargando} onClick={() => void correr('reabrir', `/promocionar/${promocion.id}?paso=4`)}>
+                <button type="button" className={boton} disabled={accion.cargando} onClick={() => void correr('reabrir', `/promocionar/${promocion.id}?paso=4&parte=revisar`)}>
                   Volver a editar
                 </button>
               )}

@@ -95,7 +95,7 @@ describe('<PasoAprobar> · aprobar', () => {
     const f = vi.fn()
     vi.stubGlobal('fetch', f)
     render(<PasoAprobar {...props} />)
-    expect(screen.getByRole('link', { name: 'Volver a editar' })).toHaveAttribute('href', '/promocionar/p1?paso=4')
+    expect(screen.getByRole('link', { name: 'Volver a editar' })).toHaveAttribute('href', '/promocionar/p1?paso=4&parte=revisar')
     expect(f).not.toHaveBeenCalled()
   })
 
@@ -125,7 +125,7 @@ describe('<PasoAprobar> · descartar y reabrir', () => {
     expect(screen.queryByRole('button', { name: 'Aprobar' })).toBeNull()
     expect(screen.getByRole('link', { name: /Ver el resultado/ })).toHaveAttribute('href', '/promocionar/p1?paso=6')
     fireEvent.click(screen.getByRole('button', { name: 'Volver a editar' }))
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/promocionar/p1?paso=4'))
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/promocionar/p1?paso=4&parte=revisar'))
     expect(JSON.parse(String((f.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ revision: 6, accion: 'reabrir' })
   })
 })

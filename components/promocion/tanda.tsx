@@ -428,7 +428,7 @@ export function Tanda({
             )}
             {h.copia.textosVigentes === false && <p className="text-xs text-(--color-aviso)">Cambiaste los textos: la imagen tiene los anteriores. Generá otra.</p>}
             {puede && (
-              <Link href={`/promocionar/${p.id}?paso=4`} className={boton}>
+              <Link href={`/promocionar/${p.id}?paso=4&parte=imagen`} className={boton}>
                 Generar otra para esta pieza
               </Link>
             )}

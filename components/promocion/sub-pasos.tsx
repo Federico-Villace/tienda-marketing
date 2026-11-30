@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import type { Parte } from '@/lib/promocion/partes-placa'
 import { anteriorParte, siguienteParte } from '@/lib/promocion/partes-placa'
@@ -29,6 +29,19 @@ export function usarCambioDeParte(antes: (() => Promise<boolean>) | undefined, a
     }
   }
   return { ir, ocupado }
+}
+
+/**
+ * Deja la parte en la URL (`?parte=`) para poder recargar o compartir el link, y para que el stepper del celu diga en cuál estás.
+ * replaceState no navega ni vuelve a pedir la página: Next lo integra con useSearchParams. También corrige el link viejo que no traía parte.
+ */
+export function usarParteEnLaUrl(parte: Parte) {
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('parte') === parte) return
+    q.set('parte', parte)
+    window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`)
+  }, [parte])
 }
 
 /** El mini stepper de las partes: todas se pueden tocar, porque mirar otra parte es gratis. */

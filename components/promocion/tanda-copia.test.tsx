@@ -218,7 +218,7 @@ describe('<Tanda> con copia fiel · cada pieza y su revisión de textos', () => 
     render(<Tanda {...props({ tanda: tandaDe([hija(0, lista, { verificacion: verif('ok'), textosVigentes: false, usable: false })]) })} />)
     const tarjeta = within(screen.getByRole('region', { name: 'Piezas' })).getByText(MARCAS[0]!.nombre).closest('li')!
     expect(within(tarjeta).getByText(/Cambiaste los textos/)).toBeInTheDocument()
-    expect(within(tarjeta).getByRole('link', { name: 'Generar otra para esta pieza' })).toHaveAttribute('href', '/promocionar/h0?paso=4')
+    expect(within(tarjeta).getByRole('link', { name: 'Generar otra para esta pieza' })).toHaveAttribute('href', '/promocionar/h0?paso=4&parte=imagen')
   })
 
   it('si la revisión falló, se repite con su propio precio y Confirmar (un click = un pedido), sobre la imagen de ESA pieza', async () => {

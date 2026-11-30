@@ -30,6 +30,7 @@ describe('<PasoAntecedentes> · antes de revisar', () => {
     render(<PasoAntecedentes {...props} />)
     expect(screen.getByRole('button', { name: 'Revisar cómo nos fue · ~US$ 0,002' })).toBeEnabled()
     expect(screen.getByRole('link', { name: /Seguir sin revisar/ })).toHaveAttribute('href', '/promocionar/p1?paso=3')
+    expect(screen.getByRole('link', { name: /Anterior/ })).toHaveAttribute('href', '/promocionar/p1?paso=1')
     expect(screen.getByText(/Benelli Store Quilmes/)).toBeInTheDocument()
   })
 

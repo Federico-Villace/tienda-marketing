@@ -55,7 +55,7 @@ export function PasoFinal({
 
   async function reabrir() {
     const r = await accion.correr(() => patchPromocion(promocion.id, { revision: promocion.revision, accion: 'reabrir' }))
-    if (r) router.push(`/promocionar/${promocion.id}?paso=4`)
+    if (r) router.push(`/promocionar/${promocion.id}?paso=4&parte=revisar`)
   }
 
   return (

@@ -44,7 +44,7 @@ import type { Fallo } from './api'
 import { EditorConVistaPrevia } from '@/components/ui/editor-con-vista-previa'
 import { ImagenAmpliable, Lightbox } from '@/components/ui/lightbox'
 import { VistaPlaca } from './vista-placa'
-import { BarraPartes, IndicePartes, usarCambioDeParte, type ParteVista } from './sub-pasos'
+import { BarraPartes, IndicePartes, usarCambioDeParte, usarParteEnLaUrl, type ParteVista } from './sub-pasos'
 import { faltasDePartes, NOMBRES_PARTES, parteInicial, partesDe, type Parte, type TipoPlaca } from '@/lib/promocion/partes-placa'
 
 /** Cuántas variantes se piden por defecto en una promoción (se puede cambiar de 1 a 4). */
@@ -462,14 +462,9 @@ export function PasoPlaca({
   const { ir, ocupado: ocupadoParte } = usarCambioDeParte(
     // Antes de cambiar de parte se guarda lo que se estaba escribiendo (el guardado automático espera 800 ms): si no se pudo, no se cambia.
     guardarPendiente,
-    (p) => {
-      setParte(p)
-      // La URL sigue a la parte para poder recargar o compartir el link; replaceState no navega ni vuelve a pedir la página.
-      const q = new URLSearchParams(window.location.search)
-      q.set('parte', p)
-      window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`)
-    },
+    setParte,
   )
+  usarParteEnLaUrl(parte)
 
   async function versionFinal() {
     if (!(await guardarPendiente())) return

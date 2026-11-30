@@ -50,6 +50,7 @@ export function PasoAntecedentes({
 
   const abierta = promocion.estado === 'borrador'
   const siguiente = `/promocionar/${promocion.id}?paso=3`
+  const anterior = `/promocionar/${promocion.id}?paso=1`
 
   async function revisar() {
     if (enCurso.current) return
@@ -98,6 +99,9 @@ export function PasoAntecedentes({
                   Revisar cómo nos fue · {costo}
                 </button>
               )}
+              <Link href={anterior} className={enlaceSecundario}>
+                ← Anterior
+              </Link>
               <Link href={siguiente} className={enlaceSecundario}>
                 Seguir sin revisar
               </Link>
@@ -146,6 +150,9 @@ export function PasoAntecedentes({
             )}
             {!editando && (
               <BarraAccion>
+                <Link href={anterior} className={boton}>
+                  ← Anterior
+                </Link>
                 <Link href={siguiente} className={botonPrincipal}>
                   Seguir a los textos
                 </Link>

@@ -70,7 +70,7 @@ describe('<PasoFinal>', () => {
     vi.stubGlobal('fetch', f)
     render(<PasoFinal {...props} />)
     fireEvent.click(screen.getByRole('button', { name: 'Volver a editar' }))
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/promocionar/p1?paso=4'))
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/promocionar/p1?paso=4&parte=revisar'))
     expect(JSON.parse(String((f.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ revision: 7, accion: 'reabrir' })
   })
 

@@ -35,7 +35,7 @@ import { boton, botonPrincipal, campo, Estado, ListaErrores, tarjetaOpcion, Titu
 import { EditorConVistaPrevia } from '@/components/ui/editor-con-vista-previa'
 import { ImagenAmpliable } from '@/components/ui/lightbox'
 import { VistaPlaca } from './vista-placa'
-import { BarraPartes, IndicePartes, usarCambioDeParte, type ParteVista } from './sub-pasos'
+import { BarraPartes, IndicePartes, usarCambioDeParte, usarParteEnLaUrl, type ParteVista } from './sub-pasos'
 import { faltasDePartes, NOMBRES_PARTES, parteInicial, partesDe, type Parte, type TipoPlaca } from '@/lib/promocion/partes-placa'
 
 /** Cuántas variantes se piden por defecto con la copia fiel (se puede cambiar de 1 a 4). */
@@ -305,13 +305,9 @@ export function PasoPlacaVarias({
   const { ir, ocupado: ocupadoParte } = usarCambioDeParte(
     // Antes de cambiar de parte se guarda lo que se estaba escribiendo (el guardado automático espera 800 ms): si no se pudo, no se cambia.
     guardarPendiente,
-    (p) => {
-      setParte(p)
-      const q = new URLSearchParams(window.location.search)
-      q.set('parte', p)
-      window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`)
-    },
+    setParte,
   )
+  usarParteEnLaUrl(parte)
 
   if (!abierta) {
     return (

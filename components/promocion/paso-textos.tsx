@@ -269,13 +269,16 @@ export function PasoTextos({
               Pedir otras 3 · {costo}
             </button>
           )}
-          {promocion.copy && (
-            <BarraAccion>
-              <Link href={`/promocionar/${promocion.id}?paso=4`} className={botonPrincipal}>
+          <BarraAccion>
+            <Link href={`/promocionar/${promocion.id}?paso=2`} className={boton}>
+              ← Anterior
+            </Link>
+            {promocion.copy && (
+              <Link href={`/promocionar/${promocion.id}?paso=4&parte=diseno`} className={botonPrincipal}>
                 Seguir a la imagen
               </Link>
-            </BarraAccion>
-          )}
+            )}
+          </BarraAccion>
         </div>
       </div>
     </section>

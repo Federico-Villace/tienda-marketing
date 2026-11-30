@@ -88,7 +88,12 @@ describe('<PasoTextos> · elegir', () => {
     fireEvent.click(screen.getAllByRole('radio')[1]!)
     await waitFor(() => expect(screen.getAllByRole('radio')[1]).toBeChecked())
     expect(JSON.parse(String((f.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ revision: 2, copyOpcion: 2 })
-    expect(screen.getByRole('link', { name: /Seguir a la imagen/ })).toHaveAttribute('href', '/promocionar/p1?paso=4')
+    expect(screen.getByRole('link', { name: /Seguir a la imagen/ })).toHaveAttribute('href', '/promocionar/p1?paso=4&parte=diseno')
+  })
+
+  it('Anterior vuelve al paso 2, haya o no texto elegido', () => {
+    render(<PasoTextos {...props} />)
+    expect(screen.getByRole('link', { name: /Anterior/ })).toHaveAttribute('href', '/promocionar/p1?paso=2')
   })
 
   it('con un texto ya elegido, su opción viene marcada', () => {
