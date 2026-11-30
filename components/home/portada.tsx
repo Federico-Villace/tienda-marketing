@@ -4,7 +4,7 @@ import { marcaPorId } from '@/lib/datos/marcas'
 import type { Portada as DatosPortada } from '@/lib/home/portada'
 
 const principal =
-  'inline-block rounded-md bg-(--color-ok) px-6 py-3 text-base font-semibold text-white transition-opacity hover:opacity-85 dark:text-black'
+  'inline-block rounded-full bg-(--color-marca) px-6 py-3 text-base font-semibold text-black transition-opacity hover:opacity-85'
 const enlace = 'underline underline-offset-4 hover:opacity-70'
 const RED = { instagram: 'Instagram', facebook: 'Facebook' } as const
 
