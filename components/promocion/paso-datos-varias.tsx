@@ -6,10 +6,11 @@ import { MARCAS } from '@/lib/datos/marcas'
 import { ASPECTOS_FOTO, type AspectoFoto } from '@/lib/productor/ediciones'
 import { DECLARACION_DERECHOS_V1 } from '@/lib/productor/foto'
 import type { ResultadoCompresion } from '@/lib/productor/redimensionar'
+import { faltantesVarias } from '@/lib/promocion/faltantes'
 import { LIMITES_VARIAS } from '@/lib/promocion/varias/tipos'
 import { postPromocion } from './api'
 import { BarraAccion } from '@/components/ui/barra-accion'
-import { Alerta, boton, botonPrincipal, campo, tarjetaOpcion, TituloPaso } from './ui'
+import { Alerta, boton, botonPrincipal, campo, LeyendaObligatorios, MotivoFalta, Obligatorio, tarjetaOpcion, TituloPaso } from './ui'
 import { usarSubidaLote } from './subida-lote'
 import { FilaMoto, montoDe, motoCompleta, motoNueva, type MotoForm } from './fila-moto'
 
@@ -35,6 +36,10 @@ export function PasoDatosVarias({ puedeEditar, comprimirFoto }: { puedeEditar: b
   const subida = usarSubidaLote({ derechos, ...(comprimirFoto ? { comprimirFoto } : {}) })
 
   const fotosListas = subida.listas(motos.map((m) => m.clave))
+  const faltas = faltantesVarias({
+    marcaElegida: marcaId !== '',
+    motos: motos.map((m) => ({ modelo: m.modelo, monto: m.monto, fotoLista: subida.listas([m.clave]) })),
+  })
   const listo = marcaId !== '' && motos.every(motoCompleta) && fotosListas
   const cambiar = (clave: string, c: Partial<MotoForm>) => setMotos((l) => l.map((m) => (m.clave === clave ? { ...m, ...c } : m)))
 
@@ -71,6 +76,7 @@ export function PasoDatosVarias({ puedeEditar, comprimirFoto }: { puedeEditar: b
       <p className="mb-4 text-sm text-(--color-tenue)">
         En el paso 4 elegís cómo sale: con una foto de referencia, la IA copia ese diseño con tus motos (se ve el precio y se confirma antes de gastar); sin referencia, armamos una grilla con tus fotos, que no cuesta nada.
       </p>
+      <LeyendaObligatorios />
       <form
         className="space-y-6"
         onSubmit={(e) => {
@@ -83,7 +89,8 @@ export function PasoDatosVarias({ puedeEditar, comprimirFoto }: { puedeEditar: b
             <label htmlFor="varias-marca" className="text-sm font-medium">
               Marca
             </label>
-            <select id="varias-marca" className={campo} value={marcaId} onChange={(e) => setMarcaId(e.target.value)}>
+            <Obligatorio />
+            <select id="varias-marca" aria-required="true" className={campo} value={marcaId} onChange={(e) => setMarcaId(e.target.value)}>
               <option value="">Elegí la marca…</option>
               {MARCAS.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -162,11 +169,11 @@ export function PasoDatosVarias({ puedeEditar, comprimirFoto }: { puedeEditar: b
         {puedeEditar && (
           <div className="space-y-1">
             <BarraAccion>
-              <button type="submit" className={botonPrincipal} disabled={!listo || guardando}>
+              <button type="submit" className={botonPrincipal} disabled={!listo || guardando} aria-describedby={listo ? undefined : 'varias-faltas'}>
                 {guardando ? 'Creando…' : 'Crear la placa'}
               </button>
             </BarraAccion>
-            {!listo && !guardando && <p className="text-xs text-(--color-tenue)">Para crear: la marca, y de cada moto la foto (arriba), el modelo y el precio.</p>}
+            {!listo && !guardando && <MotivoFalta faltas={faltas} id="varias-faltas" />}
           </div>
         )}
       </form>

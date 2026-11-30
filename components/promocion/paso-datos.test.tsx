@@ -58,6 +58,17 @@ describe('<PasoDatos> · el formulario', () => {
     expect(screen.getByRole('button', { name: /Seguir/ })).toBeDisabled()
   })
 
+  it('con el botón apagado dice qué falta, y lo va sacando a medida que se completa', () => {
+    render(<PasoDatos fotos={fotos} puedeEditar />)
+    const boton = screen.getByRole('button', { name: /Seguir/ })
+    expect(boton).toBeDisabled()
+    expect(screen.getByText('Para seguir falta: la marca, el modelo, el precio, la foto.')).toBeInTheDocument()
+    expect(boton).toHaveAccessibleDescription(/falta: la marca/)
+    completar()
+    expect(boton).toBeEnabled()
+    expect(screen.queryByText(/Para seguir falta/)).toBeNull()
+  })
+
   it('el lugar viene con Quilmes y el formato con 4:5', () => {
     render(<PasoDatos fotos={fotos} puedeEditar />)
     expect(screen.getByLabelText('Lugar')).toHaveValue('Quilmes')

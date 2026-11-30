@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
+import { motivoFalta } from '@/lib/promocion/faltantes'
 
 /** Estilos compartidos de los pasos (los mismos que usa /creativos). */
 // Todo lo que se toca mide al menos 44px (min-h-11) y los campos usan 16px en el celu: con menos, el iPhone hace zoom al escribir.
@@ -97,5 +98,34 @@ export function ListaErrores({ errores, conflicto, alRecargar }: { errores: read
         </button>
       )}
     </Alerta>
+  )
+}
+
+/** El asterisco de lo obligatorio. Es solo visual: para el lector de pantalla el campo lleva `aria-required`. Va al lado de la etiqueta, no adentro. */
+export function Obligatorio() {
+  return (
+    <span aria-hidden="true" className="ml-0.5 text-(--color-falta)">
+      *
+    </span>
+  )
+}
+
+/** La leyenda de arriba del formulario: explica el asterisco una sola vez. */
+export function LeyendaObligatorios() {
+  return (
+    <p className="mb-4 text-xs text-(--color-tenue)">
+      Lo marcado con <span aria-hidden="true" className="text-(--color-falta)">*</span>
+      <span className="sr-only">asterisco</span> es obligatorio.
+    </p>
+  )
+}
+
+/** Debajo del botón apagado: dice qué falta para seguir. `id` es para `aria-describedby` del botón. */
+export function MotivoFalta({ faltas, id }: { faltas: readonly string[]; id: string }) {
+  if (faltas.length === 0) return null
+  return (
+    <p id={id} className="text-xs text-(--color-tenue)">
+      {motivoFalta(faltas)}
+    </p>
   )
 }

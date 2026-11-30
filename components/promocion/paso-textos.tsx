@@ -7,11 +7,12 @@ import { PedirCambioTexto } from '@/components/textos/pedir-cambio-texto'
 import { postCambioTexto } from '@/components/textos/api'
 import type { TurnoVista } from '@/lib/agentes/conversacion/tipos'
 import { LIMITES } from '@/lib/contenidista/limites'
+import { faltantesTextoManual } from '@/lib/promocion/faltantes'
 import { versionesDeTexto } from '@/lib/promocion/textos/versiones'
 import type { CopyPromo, PromocionVista } from '@/lib/promocion/tipos'
 import { patchPromocion, postTextos } from './api'
 import { BarraAccion } from '@/components/ui/barra-accion'
-import { Alerta, boton, botonPrincipal, campo, Estado, tarjetaOpcion, TituloPaso } from './ui'
+import { Alerta, boton, botonPrincipal, campo, Estado, LeyendaObligatorios, MotivoFalta, Obligatorio, tarjetaOpcion, TituloPaso } from './ui'
 
 export type TextosEnPantalla = { id: string; opciones: CopyPromo[]; intento: number; desactualizado: boolean }
 
@@ -30,6 +31,7 @@ const tienePrecioPendiente = (c: CopyPromo | null) => c !== null && [c.titular, 
 function Editor({ inicial, alGuardar, alCancelar, guardando }: { inicial: CopyPromo; alGuardar: (c: CopyPromo) => void; alCancelar: () => void; guardando: boolean }) {
   const [c, setC] = useState({ ...inicial, hashtags: inicial.hashtags.join(' ') })
   const poner = (k: keyof typeof c, v: string) => setC((x) => ({ ...x, [k]: v }))
+  const faltas = faltantesTextoManual(c)
   return (
     <form
       className="space-y-3 rounded-lg border border-(--color-borde) px-4 py-3"
@@ -38,16 +40,17 @@ function Editor({ inicial, alGuardar, alCancelar, guardando }: { inicial: CopyPr
         alGuardar({ ...c, hashtags: c.hashtags.split(/\s+/).filter(Boolean) })
       }}
     >
+      <LeyendaObligatorios />
       {CAMPOS_TEXTO.map(([k, nombre, max, opcional]) => (
         <div key={k}>
           <label htmlFor={`texto-${k}`} className="text-sm font-medium">
             {nombre}
           </label>
-          {opcional && <span className="ml-2 text-xs text-(--color-tenue)">opcional</span>}
+          {opcional ? <span className="ml-2 text-xs text-(--color-tenue)">opcional</span> : <Obligatorio />}
           {k === 'copy' || k === 'altText' ? (
-            <textarea id={`texto-${k}`} className={campo} rows={k === 'copy' ? 6 : 2} value={c[k]} onChange={(e) => poner(k, e.target.value)} />
+            <textarea id={`texto-${k}`} aria-required={opcional ? undefined : 'true'} className={campo} rows={k === 'copy' ? 6 : 2} value={c[k]} onChange={(e) => poner(k, e.target.value)} />
           ) : (
-            <input id={`texto-${k}`} className={campo} value={c[k]} onChange={(e) => poner(k, e.target.value)} />
+            <input id={`texto-${k}`} aria-required={opcional ? undefined : 'true'} className={campo} value={c[k]} onChange={(e) => poner(k, e.target.value)} />
           )}
           <p className={`text-xs tabular-nums ${c[k].length > max ? 'text-(--color-falta)' : 'text-(--color-tenue)'}`}>
             {c[k].length}/{max}
@@ -62,8 +65,9 @@ function Editor({ inicial, alGuardar, alCancelar, guardando }: { inicial: CopyPr
         <span className="ml-2 text-xs text-(--color-tenue)">opcional</span>
         <p className="text-xs text-(--color-tenue)">Hasta 8, separados por espacio y cada uno con #.</p>
       </div>
+      <MotivoFalta faltas={faltas} id="texto-faltas" />
       <div className="flex gap-2">
-        <button type="submit" className={botonPrincipal} disabled={guardando || c.titular.trim() === '' || c.copy.trim() === ''}>
+        <button type="submit" className={botonPrincipal} disabled={guardando || faltas.length > 0} aria-describedby={faltas.length > 0 ? 'texto-faltas' : undefined}>
           Guardar texto
         </button>
         <button type="button" className={boton} disabled={guardando} onClick={alCancelar}>

@@ -6,6 +6,7 @@ import { MARCAS } from '@/lib/datos/marcas'
 import { ASPECTOS_FOTO, type AspectoFoto } from '@/lib/productor/ediciones'
 import type { Precarga } from '@/lib/analista/precarga'
 import { formatearPrecio } from '@/lib/promocion/datos'
+import { faltantesDatos } from '@/lib/promocion/faltantes'
 import type { FotoDePromocion } from '@/lib/promocion/pantalla'
 import { TIPOS_PROMO, type PromocionVista, type TipoPromo } from '@/lib/promocion/tipos'
 import { ElegirFoto } from '@/components/imagenes/elegir-foto'
@@ -13,7 +14,7 @@ import { SubirFoto } from '@/components/creativos/subir-foto'
 import { SeleccionMultiple } from '@/components/ui/seleccion-multiple'
 import { patchPromocion, postPromocion, postTanda } from './api'
 import { BarraAccion } from '@/components/ui/barra-accion'
-import { Alerta, boton, botonPrincipal, campo, Estado, tarjetaOpcion, TituloPaso } from './ui'
+import { Alerta, boton, botonPrincipal, campo, Estado, LeyendaObligatorios, MotivoFalta, Obligatorio, tarjetaOpcion, TituloPaso } from './ui'
 
 const OPCIONES_MARCAS = MARCAS.map((m) => ({ valor: m.id, rotulo: m.nombre }))
 
@@ -81,7 +82,8 @@ export function PasoDatos({
   const montoNumero = /^\d+$/.test(monto) ? Number(monto) : null
   const montoMal = monto !== '' && montoNumero === null
   const marcaElegida = promocion ? marcaId !== '' : marcaIds.length > 0
-  const listo = marcaElegida && modelo.trim().length >= 2 && montoNumero !== null && montoNumero > 0 && fotoId !== ''
+  const faltas = faltantesDatos({ marcaElegida, modelo, monto, fotoElegida: fotoId !== '' })
+  const listo = faltas.length === 0
 
   if (promocion && promocion.estado !== 'borrador') {
     return (
@@ -140,6 +142,7 @@ export function PasoDatos({
           Precargado con una idea del análisis: revisá antes de seguir. Todavía no se creó nada.
         </p>
       )}
+      <LeyendaObligatorios />
       <form
         className="space-y-6"
         onSubmit={(e) => {
@@ -150,7 +153,10 @@ export function PasoDatos({
         <fieldset disabled={deshabilitado} className="min-w-0 space-y-6">
           {promocion ? (
             <fieldset role="radiogroup" className="min-w-0 space-y-2">
-              <legend className="mb-1 text-sm font-medium">Marca</legend>
+              <legend className="mb-1 text-sm font-medium">
+                Marca
+                <Obligatorio />
+              </legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {MARCAS.map((m) => (
                   <Radio key={m.id} nombre="marca" valor={m.id} actual={marcaId} alElegir={setMarcaId}>
@@ -172,7 +178,8 @@ export function PasoDatos({
             <label htmlFor="promo-modelo" className="text-sm font-medium">
               Modelo
             </label>
-            <input id="promo-modelo" className={campo} value={modelo} maxLength={60} placeholder="Ej.: TRK 502" onChange={(e) => setModelo(e.target.value)} />
+            <Obligatorio />
+            <input id="promo-modelo" aria-required="true" className={campo} value={modelo} maxLength={60} placeholder="Ej.: TRK 502" onChange={(e) => setModelo(e.target.value)} />
             <p className="mt-1 text-xs text-(--color-tenue)">Escribilo como lo llama el cliente. Sin emojis.</p>
           </div>
 
@@ -191,8 +198,10 @@ export function PasoDatos({
                 <label htmlFor="promo-precio" className="text-sm font-medium">
                   Precio
                 </label>
+                <Obligatorio />
                 <input
                   id="promo-precio"
+                  aria-required="true"
                   className={campo}
                   inputMode="numeric"
                   autoComplete="off"
@@ -241,7 +250,10 @@ export function PasoDatos({
           </div>
 
           <fieldset role="radiogroup" className="min-w-0 space-y-2">
-            <legend className="mb-1 text-sm font-medium">Foto</legend>
+            <legend className="mb-1 text-sm font-medium">
+              Foto
+              <Obligatorio />
+            </legend>
             {lista.length === 0 ? (
               <p className="text-sm text-(--color-tenue)">Todavía no subiste ninguna foto. Subí una abajo.</p>
             ) : (
@@ -297,11 +309,14 @@ export function PasoDatos({
         )}
 
         {puedeEditar && avisos.length === 0 && (
-          <BarraAccion>
-            <button type="submit" className={botonPrincipal} disabled={!listo || guardando}>
-              {guardando ? 'Guardando…' : promocion ? 'Guardar cambios' : 'Seguir · cómo nos fue'}
-            </button>
-          </BarraAccion>
+          <div className="space-y-1">
+            <BarraAccion>
+              <button type="submit" className={botonPrincipal} disabled={!listo || guardando} aria-describedby={listo ? undefined : 'datos-faltas'}>
+                {guardando ? 'Guardando…' : promocion ? 'Guardar cambios' : 'Seguir · cómo nos fue'}
+              </button>
+            </BarraAccion>
+            {!guardando && <MotivoFalta faltas={faltas} id="datos-faltas" />}
+          </div>
         )}
       </form>
     </section>

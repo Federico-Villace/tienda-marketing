@@ -2,7 +2,7 @@
 
 import { formatearPrecio } from '@/lib/promocion/datos'
 import { TIPOS_PROMO, type TipoPromo } from '@/lib/promocion/tipos'
-import { boton, campo } from './ui'
+import { boton, campo, Obligatorio } from './ui'
 import type { usarSubidaLote } from './subida-lote'
 
 const PROMOS: Record<TipoPromo, string> = { contado: 'Contado', cuotas: 'Cuotas', credito: 'Crédito', oferta: 'Oferta', ninguna: 'Ninguna' }
@@ -29,9 +29,11 @@ export function FilaMoto({ n, m, derechos, subida, puedeQuitar, onQuitar, onCamb
             <label htmlFor={`foto-${m.clave}`} className="text-sm font-medium">
               Foto de la moto {n}
             </label>
+            <Obligatorio />
             <input
               id={`foto-${m.clave}`}
               type="file"
+              aria-required="true"
               accept="image/*"
               className="block w-full text-xs"
               onChange={(e) => {
@@ -67,7 +69,8 @@ export function FilaMoto({ n, m, derechos, subida, puedeQuitar, onQuitar, onCamb
             <label htmlFor={`modelo-${m.clave}`} className="text-sm font-medium">
               Modelo
             </label>
-            <input id={`modelo-${m.clave}`} className={campo} value={m.modelo} maxLength={60} placeholder="Ej.: TRK 502" onChange={(e) => cambiar(m.clave, { modelo: e.target.value })} />
+            <Obligatorio />
+            <input id={`modelo-${m.clave}`} aria-required="true" className={campo} value={m.modelo} maxLength={60} placeholder="Ej.: TRK 502" onChange={(e) => cambiar(m.clave, { modelo: e.target.value })} />
           </div>
 
           <div className="space-y-1">
@@ -85,8 +88,10 @@ export function FilaMoto({ n, m, derechos, subida, puedeQuitar, onQuitar, onCamb
                 <label htmlFor={`precio-${m.clave}`} className="text-sm font-medium">
                   Precio
                 </label>
+                <Obligatorio />
                 <input
                   id={`precio-${m.clave}`}
+                  aria-required="true"
                   className={campo}
                   inputMode="numeric"
                   autoComplete="off"

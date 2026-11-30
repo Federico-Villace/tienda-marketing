@@ -191,6 +191,7 @@ describe('<PasoTextos> · escribirlo a mano', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Escribirlo yo · Gratis' }))
     expect(screen.getByLabelText('Titular')).toHaveValue('Mi titular')
     expect(screen.getByRole('button', { name: 'Guardar texto' })).toBeDisabled()
+    expect(screen.getByText('Para seguir falta: el texto del posteo.')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Texto del posteo'), { target: { value: 'Pasá por el local.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar texto' }))
     await waitFor(() => expect(f).toHaveBeenCalledTimes(1))
