@@ -11,4 +11,10 @@ describe('next.config: archivos que viajan en el deploy', () => {
     expect(incluidos['/api/promociones/**']).toContain('./assets/fuentes/**')
     expect(incluidos['/promocionar/**']).toContain('./assets/logos/**')
   })
+
+  it('los reels arman el video con ffmpeg: el paquete va como externo y el binario de Linux se incluye en la ruta que lo usa', () => {
+    expect(config.serverExternalPackages).toContain('@ffmpeg-installer/ffmpeg')
+    const archivos = incluidos['/api/videos/**'] ?? []
+    expect(archivos.some((a) => a.includes('@ffmpeg-installer+linux-x64@*') && a.endsWith('/linux-x64/**'))).toBe(true)
+  })
 })

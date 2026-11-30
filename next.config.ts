@@ -8,11 +8,19 @@ const config: NextConfig = {
   // de Next no las ve solo, hay que incluirlas. La clave se compara con picomatch contra
   // la ruta ('/api/promociones/[id]/placa'): '*' no cruza '/', por eso '**'. Lo mismo vale para los
   // logos y las texturas de las plantillas de diseño, y para la ruta que los sirve al navegador.
+  // ffmpeg arma los reels (lib/videos/armar.ts): el binario es un archivo suelto que el paquete busca en runtime, así
+  // que va afuera del bundle y se traza a mano. En Vercel (Linux x64) con pnpm vive bajo node_modules/.pnpm.
+  serverExternalPackages: ['@ffmpeg-installer/ffmpeg'],
   outputFileTracingIncludes: {
     '/api/promociones/**': ['./assets/fuentes/**', './assets/logos/**', './assets/texturas/**'],
     '/api/placa-recursos/**': ['./assets/logos/**', './assets/texturas/**'],
     // Las pantallas de promociones leen el manifiesto de logos para mostrar los avisos (¿falta algún logo?).
     '/promocionar/**': ['./assets/logos/**'],
+    // El binario de ffmpeg (Linux x64) para armar el reel: lo usan las rutas que arman o rearman un reel.
+    '/api/videos/**': [
+      './node_modules/.pnpm/@ffmpeg-installer+linux-x64@*/node_modules/@ffmpeg-installer/linux-x64/**',
+      './node_modules/.pnpm/@ffmpeg-installer+ffmpeg@*/node_modules/@ffmpeg-installer/**',
+    ],
   },
 }
 
