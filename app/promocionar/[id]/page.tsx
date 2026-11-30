@@ -136,6 +136,7 @@ export default async function Promocion({ params, searchParams }: { params: Prom
           promocion={promocion}
           marca={detalle.marca.nombre}
           motos={motosDeLaPlaca}
+          parteDeLaUrl={consulta.parte ?? null}
           escenas={detalle.escenas}
           placaUrl={detalle.placa?.url ?? null}
           puedeEditar={ctx.puedeEditar}

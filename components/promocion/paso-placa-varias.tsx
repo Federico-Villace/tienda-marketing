@@ -32,10 +32,11 @@ import { TarjetaCopiaFiel } from './tarjeta-copia-fiel'
 import { TextosCopiaFielVarias } from './textos-copia'
 import type { FuentesPlaca } from './placa'
 import { boton, botonPrincipal, campo, Estado, ListaErrores, tarjetaOpcion, TituloPaso, usarAccion } from './ui'
-import { BarraAccion } from '@/components/ui/barra-accion'
 import { EditorConVistaPrevia } from '@/components/ui/editor-con-vista-previa'
 import { ImagenAmpliable } from '@/components/ui/lightbox'
 import { VistaPlaca } from './vista-placa'
+import { BarraPartes, IndicePartes, usarCambioDeParte, type ParteVista } from './sub-pasos'
+import { faltasDePartes, NOMBRES_PARTES, parteInicial, partesDe, type Parte, type TipoPlaca } from '@/lib/promocion/partes-placa'
 
 /** Cuántas variantes se piden por defecto con la copia fiel (se puede cambiar de 1 a 4). */
 const VARIANTES = 2
@@ -69,6 +70,7 @@ export function PasoPlacaVarias({
   verificacionUsd = null,
   comprimirFoto,
   esperaGuardadoMs = ESPERA_GUARDADO_MS,
+  parteDeLaUrl = null,
 }: {
   promocion: PromocionVista
   marca: string
@@ -93,6 +95,8 @@ export function PasoPlacaVarias({
   comprimirFoto?: (archivo: File) => Promise<ResultadoCompresion>
   /** Solo para probar el guardado automático sin esperar. */
   esperaGuardadoMs?: number
+  /** `?parte=` de la URL. Sin ella (o inválida) el paso abre en la primera parte con algo faltante. */
+  parteDeLaUrl?: string | null
 }) {
   const [promocion, setPromocion] = useState(inicial)
   // Si el servidor trae una revisión más nueva (después de un refresh), esa manda.
@@ -285,6 +289,30 @@ export function PasoPlacaVarias({
   const mostrarFinal = promocion.placaLista && urlFinal !== null && !hayPendiente
   const etiquetaGrilla = `Vista previa de la grilla: ${motos.map((m) => m.modelo).join(', ')}`
 
+  // El paso en partes (ADR-042). La grilla no pide imagen: la arman las fotos. La parte vive en el estado, así que lo escrito no se pierde al cambiar.
+  const tipoPlaca: TipoPlaca = esLaGrilla ? 'grilla' : 'copia'
+  const partes = partesDe(tipoPlaca)
+  const faltasPartes = faltasDePartes({ tipo: tipoPlaca, hayPlantilla: promocion.plantilla !== null, lineaConEmoji: extraConEmoji, hayImagen: promocion.escenaCreativoId !== null, imagenUsable: copiaUsable })
+  const [parte, setParte] = useState<Parte>(() => parteInicial({ pedida: parteDeLaUrl, partes, faltas: faltasPartes }))
+  const partesVista: ParteVista[] = partes.map((id) => ({ id, nombre: NOMBRES_PARTES[id], faltas: puede ? faltasPartes[id] : [] }))
+  const tituloParte = useRef<HTMLHeadingElement>(null)
+  const parteVista = useRef(parte)
+  useEffect(() => {
+    if (parteVista.current === parte) return
+    parteVista.current = parte
+    tituloParte.current?.focus()
+  }, [parte])
+  const { ir, ocupado: ocupadoParte } = usarCambioDeParte(
+    // Antes de cambiar de parte se guarda lo que se estaba escribiendo (el guardado automático espera 800 ms): si no se pudo, no se cambia.
+    guardarPendiente,
+    (p) => {
+      setParte(p)
+      const q = new URLSearchParams(window.location.search)
+      q.set('parte', p)
+      window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`)
+    },
+  )
+
   if (!abierta) {
     return (
       <section>
@@ -294,8 +322,36 @@ export function PasoPlacaVarias({
     )
   }
 
+  // Lo que le pasa a la placa mientras se trabaja: se ve junto a los controles, no escondido en la vista previa.
+  const retroalimentacion = (
+    <>
+      {cargando && <p role="status" className="text-sm text-(--color-tenue)">Trabajando…</p>}
+      {avisos.length > 0 && <Estado>{avisos.join(' ')}</Estado>}
+      <ListaErrores errores={[...errores, ...accion.errores]} conflicto={conflicto || accion.conflicto} alRecargar={accion.recargar} />
+    </>
+  )
+  // La imagen elegida quedó con textos viejos o sin revisar: se dice donde se elige y donde se revisa.
+  const avisoCopia = esCopia && creativoElegido !== null && (
+    <>
+      {textosVencidos && (
+        <p role="alert" className="rounded-md border border-(--color-aviso) px-3 py-2 text-sm">
+          Cambiaste los textos: la imagen tiene los anteriores. Generá otra{precioDeOtra ? ` (${precioDeOtra})` : ''}.
+        </p>
+      )}
+      {!textosVencidos && !copiaUsable && <p className="text-xs text-(--color-falta)">Esta imagen no se puede usar hasta que sus textos estén revisados y coincidan: elegí otra o generá de nuevo.</p>}
+    </>
+  )
+
   const controles = (
     <>
+      <h3 ref={tituloParte} tabIndex={-1} className="text-base font-semibold outline-none">
+        Parte {partes.indexOf(parte) + 1} de {partes.length} · {NOMBRES_PARTES[parte]}
+      </h3>
+
+      {(parte === 'imagen' || parte === 'revisar') && avisoCopia}
+
+      {parte === 'diseno' && (
+        <>
       <fieldset role="radiogroup" aria-label="Cómo armar la placa" disabled={!puede || cargando} className="min-w-0 space-y-2">
         <legend className="mb-1 text-sm font-medium">Cómo armar la placa</legend>
         <div className="grid gap-3">
@@ -318,7 +374,11 @@ export function PasoPlacaVarias({
           </label>
         </div>
       </fieldset>
+        </>
+      )}
 
+      {parte === 'textos' && (
+        <>
       {esLaGrilla && puedeEditar && (
         <>
           <MostrarTextos clasica ocultos={ocultos} onCambiar={(o) => void cambiarDiseno({ ocultos: o })} deshabilitado={!puede || cargando} />
@@ -374,7 +434,11 @@ export function PasoPlacaVarias({
           lineaPedida={lineaCopia}
         />
       )}
+        </>
+      )}
 
+      {parte === 'imagen' && (
+        <>
       {esCopia && (
         <>
           <GastoDelMes topeUsd={topeUsd} gastadoUsd={gastadoUsd} />
@@ -451,6 +515,30 @@ export function PasoPlacaVarias({
           </div>
         </>
       )}
+        </>
+      )}
+
+      {parte === 'revisar' && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Revisá cómo queda</h3>
+          <p className="text-sm text-(--color-tenue)">Mirá la vista previa. Si algo no te gusta, volvé a la parte que quieras con los botones de arriba: cambiar de parte no gasta nada.</p>
+        </div>
+      )}
+
+      {retroalimentacion}
+
+      <BarraPartes partes={partesVista} actual={parte} ir={(p) => void ir(p)} ocupado={ocupadoParte} anteriorHref={`/promocionar/${promocion.id}?paso=3`}>
+        {puedeEditar && (
+          <button type="button" className={promocion.placaLista ? boton : botonPrincipal} disabled={!puede || cargando || extraConEmoji || promocion.plantilla === null || (esCopia && !copiaUsable)} onClick={() => void versionFinal()}>
+            Ver la versión final
+          </button>
+        )}
+        {promocion.placaLista && (
+          <Link href={`/promocionar/${promocion.id}?paso=5`} className={botonPrincipal}>
+            Seguir a aprobar
+          </Link>
+        )}
+      </BarraPartes>
     </>
   )
 
@@ -484,50 +572,24 @@ export function PasoPlacaVarias({
               <>
                 <ImagenAmpliable src={escenaUrl} alt="Imagen de la copia fiel con varias motos" className="border border-(--color-borde)" />
                 <p className="text-xs text-(--color-tenue)">La IA escribió los textos en la imagen: mirá que cada precio esté junto a su moto. “Ver la versión final” le pega el logo de tu concesionaria (gratis).</p>
-                {textosVencidos && (
-                  <p role="alert" className="rounded-md border border-(--color-aviso) px-3 py-2 text-sm">
-                    Cambiaste los textos: la imagen tiene los anteriores. Generá otra{precioDeOtra ? ` (${precioDeOtra})` : ''}.
-                  </p>
-                )}
-                {!textosVencidos && creativoElegido !== null && !copiaUsable && <p className="text-xs text-(--color-falta)">Esta imagen no se puede usar hasta que sus textos estén revisados y coincidan: elegí otra o generá de nuevo.</p>}
               </>
             )}
           </div>
         ) : (
           <p className="text-sm text-(--color-tenue)">Elegí cómo armar la placa para ver cómo queda.</p>
         )}
-        {cargando && <p role="status" className="text-sm text-(--color-tenue)">Trabajando…</p>}
       </div>
-
-      {avisos.length > 0 && <Estado>{avisos.join(' ')}</Estado>}
-      <ListaErrores errores={[...errores, ...accion.errores]} conflicto={conflicto || accion.conflicto} alRecargar={accion.recargar} />
-
-      {(puedeEditar || promocion.placaLista) && (
-        <BarraAccion>
-          {puedeEditar && (
-            <button
-              type="button"
-              className={promocion.placaLista ? boton : botonPrincipal}
-              disabled={!puede || cargando || extraConEmoji || promocion.plantilla === null || (esCopia && !copiaUsable)}
-              onClick={() => void versionFinal()}
-            >
-              Ver la versión final
-            </button>
-          )}
-          {promocion.placaLista && (
-            <Link href={`/promocionar/${promocion.id}?paso=5`} className={botonPrincipal}>
-              Seguir a aprobar
-            </Link>
-          )}
-        </BarraAccion>
-      )}
     </>
   )
 
   return (
     <section>
       <TituloPaso numero={4} pregunta="¿Cómo querés que se vea?" leyenda={`Una sola imagen con tus ${motos.length} motos: elegí cómo armarla y revisá cómo queda.`} />
-      <EditorConVistaPrevia controles={controles} previa={previa} />
+      <div className="mb-6">
+        <IndicePartes partes={partesVista} actual={parte} ir={(p) => void ir(p)} ocupado={ocupadoParte} />
+      </div>
+      {/* En el celu la vista previa se ve solo en Revisar: en las otras partes alarga el scroll. En escritorio queda fija al costado. */}
+      <EditorConVistaPrevia controles={controles} previa={<div className={parte === 'revisar' ? 'space-y-3' : 'hidden space-y-3 lg:block'}>{previa}</div>} />
     </section>
   )
 }
