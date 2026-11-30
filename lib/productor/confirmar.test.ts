@@ -203,6 +203,13 @@ describe('REGLA #3: sin confirmar no hay gasto', () => {
     expect(m.log).toEqual([])
   })
 
+  it('una generación de video NO se confirma por acá (tiene su propia ruta): 422 sin RPC ni Gemini', async () => {
+    const m = mundo({ gen: generacion({ tipo: 'video' }) })
+    const r = await confirmar(m)
+    expect(r.status).toBe(422)
+    expect(m.log).toEqual([])
+  })
+
   it('una cantidad corrupta en la fila es 500 sin llamadas', async () => {
     const m = mundo({ gen: generacion({ cantidad: 40 }) })
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})

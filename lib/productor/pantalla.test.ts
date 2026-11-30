@@ -103,6 +103,14 @@ describe('leerPantallaProductor', () => {
     expect(p.piezas[0]!.generaciones.map((g) => [g.id, g.interrumpida, g.costoRealUsd])).toEqual([['g1', true, null], ['g2', false, null]])
   })
 
+  it('solo pide generaciones de imagen: los videos de Reels no aparecen en este historial', async () => {
+    const m = mundo({ fotos: [fotoFila('f1')] })
+    await leerPantallaProductor(s, m.f, () => AHORA)
+    const gens = m.consultas.filter((u) => u.pathname === '/rest/v1/generaciones')
+    expect(gens.length).toBeGreaterThan(0)
+    for (const u of gens) expect(u.searchParams.get('tipo')).toBe('eq.imagen')
+  })
+
   it('sin piezas elegibles no consulta generaciones ni creativos', async () => {
     const m = mundo({ piezas: [] })
     const p = await leerPantallaProductor(s, m.f, () => AHORA)

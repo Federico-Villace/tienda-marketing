@@ -250,7 +250,8 @@ export async function leerPantallaProductor(s: Supabase, f: Fetch, ahora: () => 
         )
   const raices = piezas.map((p) => p.raiz_id)
   const fotoIds = fotos.map((x) => x.id)
-  const noEstimadas = { estado: 'neq.estimada' }
+  // Los videos (Reels, ADR-043) son generaciones de otro tipo: no aparecen en el historial de imágenes.
+  const noEstimadas = { estado: 'neq.estimada', tipo: 'eq.imagen' }
   const [gens, creativos, gensFoto, creativosFoto, modelos] = await Promise.all([
     pedirDe<FilaGeneracion>('generaciones', SELECT_GEN, 'pieza_raiz_id', raices, 'creado_en.desc', noEstimadas),
     pedirDe<FilaCreativo>('creativos', SELECT_CREATIVO, 'pieza_raiz_id', raices, 'creado_en.desc,orden.asc'),

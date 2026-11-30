@@ -52,6 +52,8 @@ export async function manejarConfirmacion(request: Request, id: string, entorno:
     )
     if (!fila) return error('No se encontró la generación.', 404)
     const gen = fila
+    // Un video (Reels) tiene su propia ruta y su propio precio: acá nunca se confirma.
+    if (gen.tipo === 'video') return error('Esta generación es un video: se confirma desde Reels.', 422)
 
     // El precio se recalcula en el servidor: un motor sin precio no se ejecuta.
     if (!tienePrecioImagen(gen.motor) || !Number.isInteger(gen.cantidad) || gen.cantidad < 1 || gen.cantidad > MAX_IMAGENES) {

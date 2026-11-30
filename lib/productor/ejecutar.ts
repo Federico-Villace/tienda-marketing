@@ -27,6 +27,8 @@ const EXTENSION: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'p
 
 export type FilaGeneracion = {
   id: string
+  /** 'imagen' | 'video'. Sin el campo = imagen. */
+  tipo?: string
   estado: string
   motor: string
   cantidad: number
@@ -48,7 +50,7 @@ export type FilaGeneracion = {
   modelo_verificacion?: string | null
 }
 
-export const COLUMNAS_GENERACION = 'id,estado,motor,cantidad,aspecto,prompt,pieza_id,pieza_raiz_id,foto_id,referencia_foto_id,base_creativo_id,costo_estimado_usd,parametros,textos_esperados,textos_hash,modelo_verificacion'
+export const COLUMNAS_GENERACION = 'id,tipo,estado,motor,cantidad,aspecto,prompt,pieza_id,pieza_raiz_id,foto_id,referencia_foto_id,base_creativo_id,costo_estimado_usd,parametros,textos_esperados,textos_hash,modelo_verificacion'
 
 export type VistaCreativo = {
   id: string | null
