@@ -17,10 +17,9 @@ const config: NextConfig = {
     // Las pantallas de promociones leen el manifiesto de logos para mostrar los avisos (¿falta algún logo?).
     '/promocionar/**': ['./assets/logos/**'],
     // El binario de ffmpeg (Linux x64) para armar el reel: lo usan las rutas que arman o rearman un reel.
-    '/api/videos/**': [
-      './node_modules/.pnpm/@ffmpeg-installer+linux-x64@*/node_modules/@ffmpeg-installer/linux-x64/**',
-      './node_modules/.pnpm/@ffmpeg-installer+ffmpeg@*/node_modules/@ffmpeg-installer/**',
-    ],
+    // Solo la carpeta real del binario: la del paquete ffmpeg tiene un symlink a ella que Turbopack
+    // intenta leer como archivo y rompe el build ("Is a directory"). El paquete en sí lo traza Next como externo.
+    '/api/videos/**': ['./node_modules/.pnpm/@ffmpeg-installer+linux-x64@*/node_modules/@ffmpeg-installer/linux-x64/**'],
   },
 }
 

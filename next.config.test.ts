@@ -17,4 +17,9 @@ describe('next.config: archivos que viajan en el deploy', () => {
     const archivos = incluidos['/api/videos/**'] ?? []
     expect(archivos.some((a) => a.includes('@ffmpeg-installer+linux-x64@*') && a.endsWith('/linux-x64/**'))).toBe(true)
   })
+
+  it('no se incluye la carpeta del paquete ffmpeg entera: tiene un symlink al binario y Turbopack lo lee como archivo (build roto)', () => {
+    const archivos = incluidos['/api/videos/**'] ?? []
+    expect(archivos.filter((a) => a.includes('@ffmpeg-installer+ffmpeg@'))).toEqual([])
+  })
 })
