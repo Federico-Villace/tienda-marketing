@@ -32,7 +32,7 @@ import { ErrorDeCarga } from '@/components/error-de-carga'
 
 export const dynamic = 'force-dynamic'
 
-export default async function Promocion({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paso?: string; desde?: string | string[]; hasta?: string | string[] }> }) {
+export default async function Promocion({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paso?: string; parte?: string; desde?: string | string[]; hasta?: string | string[] }> }) {
   const { id } = await params
   const consulta = await searchParams
   const { paso } = consulta
@@ -164,6 +164,7 @@ export default async function Promocion({ params, searchParams }: { params: Prom
           motor={ctx.imagen.motor}
           opciones={opcionesDeImagen('promocion', ctx.imagen.motor)}
           hermanas={detalle.tanda?.hermanas ?? []}
+          parteDeLaUrl={consulta.parte ?? null}
           fuentes={FUENTES_NAVEGADOR}
           inspiracion={detalle.inspiracion}
           inspiraciones={inspiraciones}

@@ -41,10 +41,11 @@ import { TextosCopiaFiel } from './textos-copia'
 import type { FuentesPlaca } from './placa'
 import { boton, botonPrincipal, campo, Estado, ListaErrores, tarjetaOpcion, TituloPaso, usarAccion } from './ui'
 import type { Fallo } from './api'
-import { BarraAccion } from '@/components/ui/barra-accion'
 import { EditorConVistaPrevia } from '@/components/ui/editor-con-vista-previa'
 import { ImagenAmpliable, Lightbox } from '@/components/ui/lightbox'
 import { VistaPlaca } from './vista-placa'
+import { BarraPartes, IndicePartes, usarCambioDeParte, type ParteVista } from './sub-pasos'
+import { faltasDePartes, NOMBRES_PARTES, parteInicial, partesDe, type Parte, type TipoPlaca } from '@/lib/promocion/partes-placa'
 
 /** Cuántas variantes se piden por defecto en una promoción (se puede cambiar de 1 a 4). */
 const VARIANTES = 2
@@ -135,6 +136,7 @@ export function PasoPlaca({
   verificacionUsd = null,
   comprimirFoto,
   esperaGuardadoMs = ESPERA_GUARDADO_MS,
+  parteDeLaUrl = null,
 }: {
   promocion: PromocionVista
   marca: string
@@ -164,6 +166,8 @@ export function PasoPlaca({
   comprimirFoto?: (archivo: File) => Promise<ResultadoCompresion>
   /** Solo para probar el guardado automático sin esperar. */
   esperaGuardadoMs?: number
+  /** `?parte=` de la URL. Sin ella (o inválida) el paso abre en la primera parte con algo faltante. */
+  parteDeLaUrl?: string | null
 }) {
   const [promocion, setPromocion] = useState(inicial)
   // Si el servidor trae una revisión más nueva (después de un refresh), esa manda.
@@ -442,6 +446,31 @@ export function PasoPlaca({
     setNueva({ ...nueva, hecho: hechas })
   }
 
+  // El paso en partes (ADR-042). La parte vive en el estado: cambiar de parte no desmonta nada, así que lo escrito sigue en pantalla.
+  const tipoPlaca: TipoPlaca = esCopia ? 'copia' : esDiseno ? 'diseno' : 'clasica'
+  const partes = partesDe(tipoPlaca)
+  const faltasPartes = faltasDePartes({ tipo: tipoPlaca, hayPlantilla: promocion.plantilla !== null, lineaConEmoji: extraConEmoji, hayImagen: promocion.escenaCreativoId !== null, imagenUsable: copiaUsable })
+  const [parte, setParte] = useState<Parte>(() => parteInicial({ pedida: parteDeLaUrl, partes, faltas: faltasPartes }))
+  const partesVista: ParteVista[] = partes.map((id) => ({ id, nombre: NOMBRES_PARTES[id], faltas: puede ? faltasPartes[id] : [] }))
+  const tituloParte = useRef<HTMLHeadingElement>(null)
+  const parteVista = useRef(parte)
+  useEffect(() => {
+    if (parteVista.current === parte) return
+    parteVista.current = parte
+    tituloParte.current?.focus()
+  }, [parte])
+  const { ir, ocupado: ocupadoParte } = usarCambioDeParte(
+    // Antes de cambiar de parte se guarda lo que se estaba escribiendo (el guardado automático espera 800 ms): si no se pudo, no se cambia.
+    guardarPendiente,
+    (p) => {
+      setParte(p)
+      // La URL sigue a la parte para poder recargar o compartir el link; replaceState no navega ni vuelve a pedir la página.
+      const q = new URLSearchParams(window.location.search)
+      q.set('parte', p)
+      window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}`)
+    },
+  )
+
   async function versionFinal() {
     if (!(await guardarPendiente())) return
     const r = await accion.correr(() => enCola(() => postPlaca(ultima.current.id, { revision: ultima.current.revision })))
@@ -514,10 +543,36 @@ export function PasoPlaca({
       </div>
   )
 
+  // Lo que le pasa a la placa mientras se trabaja en cualquier parte: se ve junto a los controles, no escondido en la vista previa.
+  const retroalimentacion = (
+    <>
+      {cargando && <p role="status" className="text-sm text-(--color-tenue)">Trabajando…</p>}
+      {avisos.length > 0 && <Estado>{avisos.join(' ')}</Estado>}
+      <ListaErrores errores={[...errores, ...accion.errores]} conflicto={conflicto || accion.conflicto} alRecargar={accion.recargar} />
+    </>
+  )
+  // La imagen de la copia fiel quedó con textos viejos o sin revisar: se dice donde se elige y donde se revisa, en cualquier pantalla.
+  const avisoCopia = esCopia && generacionElegida !== null && (
+    <>
+      {textosVencidos && (
+        <p role="alert" className="rounded-md border border-(--color-aviso) px-3 py-2 text-sm">
+          Cambiaste los textos: la imagen tiene los anteriores. Generá otra{precioDeOtraCopia ? ` (${precioDeOtraCopia})` : ''}.
+        </p>
+      )}
+      {!textosVencidos && creativoElegido !== null && !copiaUsable && <p className="text-xs text-(--color-falta)">Esta imagen no se puede usar hasta que sus textos estén revisados y coincidan: elegí otra o generá de nuevo.</p>}
+    </>
+  )
+
   const controles = (
     <>
-        {deTanda && bloqueImagen}
+        <h3 ref={tituloParte} tabIndex={-1} className="text-base font-semibold outline-none">
+          Parte {partes.indexOf(parte) + 1} de {partes.length} · {NOMBRES_PARTES[parte]}
+        </h3>
 
+        {(parte === 'imagen' || parte === 'revisar') && avisoCopia}
+
+        {parte === 'diseno' && (
+        <>
         <fieldset role="radiogroup" aria-label="Plantillas de diseño" disabled={!puede || cargando} className="min-w-0 space-y-2">
           <legend className="mb-1 text-sm font-medium">Plantillas de diseño</legend>
           <div className="grid gap-3 sm:grid-cols-3">
@@ -554,50 +609,6 @@ export function PasoPlaca({
             )}
           </div>
         </fieldset>
-
-        {avisoFondo && (
-          <AvisoFondo
-            nombre={avisoFondo.nombre}
-            yaElegido={promocion.fondo === avisoFondo.sugerido}
-            precio={precioDeOtra}
-            tandaId={deTanda ? promocion.tandaId : null}
-            puedeElegir={puede && !deTanda}
-            deshabilitado={cargando}
-            alElegir={() => void elegirFondoSugerido(avisoFondo.sugerido)}
-          />
-        )}
-
-        {esDiseno && puedeEditar && resueltoVivo && esPlantillaDiseno(promocion.plantilla) && (
-          <AjustesDiseno
-            plantilla={promocion.plantilla}
-            resuelto={resueltoVivo}
-            valores={{ frase, condicionTexto, condicionDestacado }}
-            onEscribir={(c, x) => (tocados.current.add(c), escribir[c](x))}
-            onBlur={() => void guardarPendiente()}
-            indicador={(c) => indicador(c)}
-            onCambiar={(c) => void cambiarDiseno(c)}
-            deshabilitado={!puede || cargando}
-            logosMarca={logosDeMarca(manifiesto, promocion.marcaId)}
-            avisosLogo={avisosLogo(manifiesto, promocion.marcaId, plantillaLeida ? tonoDeReferencia(plantillaLeida) : PLANTILLAS_DISENO[promocion.plantilla].tono, resueltoVivo.logoMarca)}
-            guardado={promocion.diseno}
-            {...(plantillaLeida ? { acentoOriginal: plantillaLeida.acento } : {})}
-            {...(deFabrica ? { inclinacionDeFabrica: deFabrica } : {})}
-          />
-        )}
-
-        {esCopia && puedeEditar && resueltoCopia && (
-          <TextosCopiaFiel
-            resuelto={resueltoCopia}
-            valores={{ frase, condicionTexto, condicionDestacado }}
-            onEscribir={(c, x) => (tocados.current.add(c), escribir[c](x))}
-            onBlur={() => void guardarPendiente()}
-            indicador={(c) => indicador(c)}
-            onCambiar={(c) => void cambiarDiseno(c)}
-            deshabilitado={!puede || cargando}
-            fijos={{ modelo: promocion.modelo, precio: textos.precio, lugar: textos.lugar }}
-            lineaPedida={lineaCopia}
-          />
-        )}
 
         {!esCopia && (
         <fieldset role="radiogroup" aria-label="Estilo" disabled={!puede || cargando} className="min-w-0 space-y-2">
@@ -672,6 +683,103 @@ export function PasoPlaca({
         </fieldset>
         </>
         )}
+        </>
+        )}
+
+        {parte === 'textos' && (
+        <>
+        {esDiseno && puedeEditar && resueltoVivo && esPlantillaDiseno(promocion.plantilla) && (
+          <AjustesDiseno
+            plantilla={promocion.plantilla}
+            resuelto={resueltoVivo}
+            valores={{ frase, condicionTexto, condicionDestacado }}
+            onEscribir={(c, x) => (tocados.current.add(c), escribir[c](x))}
+            onBlur={() => void guardarPendiente()}
+            indicador={(c) => indicador(c)}
+            onCambiar={(c) => void cambiarDiseno(c)}
+            deshabilitado={!puede || cargando}
+            logosMarca={logosDeMarca(manifiesto, promocion.marcaId)}
+            avisosLogo={avisosLogo(manifiesto, promocion.marcaId, plantillaLeida ? tonoDeReferencia(plantillaLeida) : PLANTILLAS_DISENO[promocion.plantilla].tono, resueltoVivo.logoMarca)}
+            guardado={promocion.diseno}
+            {...(plantillaLeida ? { acentoOriginal: plantillaLeida.acento } : {})}
+            {...(deFabrica ? { inclinacionDeFabrica: deFabrica } : {})}
+          />
+        )}
+
+        {esCopia && puedeEditar && resueltoCopia && (
+          <TextosCopiaFiel
+            resuelto={resueltoCopia}
+            valores={{ frase, condicionTexto, condicionDestacado }}
+            onEscribir={(c, x) => (tocados.current.add(c), escribir[c](x))}
+            onBlur={() => void guardarPendiente()}
+            indicador={(c) => indicador(c)}
+            onCambiar={(c) => void cambiarDiseno(c)}
+            deshabilitado={!puede || cargando}
+            fijos={{ modelo: promocion.modelo, precio: textos.precio, lugar: textos.lugar }}
+            lineaPedida={lineaCopia}
+          />
+        )}
+
+        {!esDiseno && !esCopia && (
+        <>
+        {puedeEditar && promocion.plantilla !== null && (
+          <MostrarTextos clasica ocultos={promocion.diseno?.ocultos ?? []} onCambiar={(ocultos) => void cambiarDiseno({ ocultos })} deshabilitado={!puede || cargando} />
+        )}
+
+        <div className="space-y-1">
+          <h3 className="text-sm font-semibold">Texto de la placa</h3>
+          <p className="text-xs text-(--color-tenue)">Titular y línea extra: van escritos en la imagen.</p>
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="promo-titular" className="text-sm font-medium">
+            Titular
+          </label>
+          <input id="promo-titular" className={campo} value={titular} maxLength={limites.titular} disabled={!puede} onChange={(e) => escribir.titular(e.target.value)} onBlur={() => void guardarPendiente()} />
+          <p className="text-xs text-(--color-tenue) tabular-nums">{titular.length}/{limites.titular} · Sin montos: el precio va aparte (cuotas, años y km sí).</p>
+          {indicador('titular')}
+        </div>
+
+        <div className="space-y-2">
+          <label htmlFor="promo-extra" className="text-sm font-medium">
+            Línea extra (opcional)
+          </label>
+          <input
+            id="promo-extra"
+            className={campo}
+            value={lineaExtra}
+            maxLength={limites.extra}
+            disabled={!puede}
+            placeholder="Ej.: Hot Sale · Solo este fin de semana"
+            onChange={(e) => escribir.lineaExtra(e.target.value)}
+            onBlur={() => void guardarPendiente()}
+          />
+          <p className="text-xs text-(--color-tenue) tabular-nums">
+            {lineaExtra.length}/{limites.extra} · Va debajo del titular. El único precio es el que cargaste.
+          </p>
+          {extraConEmoji && <p className="text-xs text-(--color-falta)">No puede llevar emojis: no se dibujan en la imagen.</p>}
+          {indicador('lineaExtra')}
+        </div>
+        </>
+        )}
+        </>
+        )}
+
+        {parte === 'imagen' && (
+        <>
+        {deTanda && bloqueImagen}
+
+        {avisoFondo && (
+          <AvisoFondo
+            nombre={avisoFondo.nombre}
+            yaElegido={promocion.fondo === avisoFondo.sugerido}
+            precio={precioDeOtra}
+            tandaId={deTanda ? promocion.tandaId : null}
+            puedeElegir={puede && !deTanda}
+            deshabilitado={cargando}
+            alElegir={() => void elegirFondoSugerido(avisoFondo.sugerido)}
+          />
+        )}
 
         {!deTanda && (
           <>
@@ -741,50 +849,30 @@ export function PasoPlaca({
         )}
 
         {!deTanda && bloqueImagen}
-
-        {!esDiseno && !esCopia && (
-        <>
-        {puedeEditar && promocion.plantilla !== null && (
-          <MostrarTextos clasica ocultos={promocion.diseno?.ocultos ?? []} onCambiar={(ocultos) => void cambiarDiseno({ ocultos })} deshabilitado={!puede || cargando} />
-        )}
-
-        <div className="space-y-1">
-          <h3 className="text-sm font-semibold">Texto de la placa</h3>
-          <p className="text-xs text-(--color-tenue)">Titular y línea extra: van escritos en la imagen.</p>
-        </div>
-
-        <div className="space-y-2">
-          <label htmlFor="promo-titular" className="text-sm font-medium">
-            Titular
-          </label>
-          <input id="promo-titular" className={campo} value={titular} maxLength={limites.titular} disabled={!puede} onChange={(e) => escribir.titular(e.target.value)} onBlur={() => void guardarPendiente()} />
-          <p className="text-xs text-(--color-tenue) tabular-nums">{titular.length}/{limites.titular} · Sin montos: el precio va aparte (cuotas, años y km sí).</p>
-          {indicador('titular')}
-        </div>
-
-        <div className="space-y-2">
-          <label htmlFor="promo-extra" className="text-sm font-medium">
-            Línea extra (opcional)
-          </label>
-          <input
-            id="promo-extra"
-            className={campo}
-            value={lineaExtra}
-            maxLength={limites.extra}
-            disabled={!puede}
-            placeholder="Ej.: Hot Sale · Solo este fin de semana"
-            onChange={(e) => escribir.lineaExtra(e.target.value)}
-            onBlur={() => void guardarPendiente()}
-          />
-          <p className="text-xs text-(--color-tenue) tabular-nums">
-            {lineaExtra.length}/{limites.extra} · Va debajo del titular. El único precio es el que cargaste.
-          </p>
-          {extraConEmoji && <p className="text-xs text-(--color-falta)">No puede llevar emojis: no se dibujan en la imagen.</p>}
-          {indicador('lineaExtra')}
-        </div>
         </>
         )}
 
+        {parte === 'revisar' && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold">Revisá cómo queda</h3>
+          <p className="text-sm text-(--color-tenue)">Mirá la vista previa. Si algo no te gusta, volvé a la parte que quieras con los botones de arriba: cambiar de parte no gasta nada.</p>
+        </div>
+        )}
+
+        {retroalimentacion}
+
+        <BarraPartes partes={partesVista} actual={parte} ir={(p) => void ir(p)} ocupado={ocupadoParte} anteriorHref={`/promocionar/${promocion.id}?paso=3`}>
+          {puedeEditar && (
+            <button type="button" className={promocion.placaLista ? boton : botonPrincipal} disabled={!puede || cargando || extraConEmoji || !promocion.escenaCreativoId || !promocion.plantilla || (esCopia && !copiaUsable)} onClick={() => void versionFinal()}>
+              Ver la versión final
+            </button>
+          )}
+          {promocion.placaLista && (
+            <Link href={`/promocionar/${promocion.id}?paso=5`} className={botonPrincipal}>
+              Seguir a aprobar
+            </Link>
+          )}
+        </BarraPartes>
     </>
   )
 
@@ -807,12 +895,6 @@ export function PasoPlaca({
                 <>
                   <ImagenAmpliable src={escenaUrl} alt={`Imagen de la copia fiel de ${promocion.modelo}`} className="border border-(--color-borde)" />
                   <p className="text-xs text-(--color-tenue)">La IA escribió los textos en la imagen. “Ver la versión final” le pega el logo de tu concesionaria (gratis).</p>
-                  {textosVencidos && (
-                    <p role="alert" className="rounded-md border border-(--color-aviso) px-3 py-2 text-sm">
-                      Cambiaste los textos: la imagen tiene los anteriores. Generá otra{precioDeOtraCopia ? ` (${precioDeOtraCopia})` : ''}.
-                    </p>
-                  )}
-                  {!textosVencidos && creativoElegido !== null && !copiaUsable && <p className="text-xs text-(--color-falta)">Esta imagen no se puede usar hasta que sus textos estén revisados y coincidan: elegí otra o generá de nuevo.</p>}
                 </>
               )}
             </div>
@@ -831,33 +913,18 @@ export function PasoPlaca({
             <p className="text-sm text-(--color-tenue)">Elegí una imagen para ver cómo queda con el texto.</p>
           )}
           {!mostrarFinal && !esCopia && <p className="text-xs text-(--color-tenue)">Es una vista previa aproximada. La imagen final se arma al tocar el botón de abajo.</p>}
-          {cargando && <p role="status" className="text-sm text-(--color-tenue)">Trabajando…</p>}
         </div>
-
-        {avisos.length > 0 && <Estado>{avisos.join(' ')}</Estado>}
-        <ListaErrores errores={[...errores, ...accion.errores]} conflicto={conflicto || accion.conflicto} alRecargar={accion.recargar} />
-
-        {(puedeEditar || promocion.placaLista) && (
-          <BarraAccion>
-            {puedeEditar && (
-              <button type="button" className={promocion.placaLista ? boton : botonPrincipal} disabled={!puede || cargando || extraConEmoji || !promocion.escenaCreativoId || !promocion.plantilla || (esCopia && !copiaUsable)} onClick={() => void versionFinal()}>
-                Ver la versión final
-              </button>
-            )}
-            {promocion.placaLista && (
-              <Link href={`/promocionar/${promocion.id}?paso=5`} className={botonPrincipal}>
-                Seguir a aprobar
-              </Link>
-            )}
-          </BarraAccion>
-        )}
     </>
   )
 
   return (
     <section>
       <TituloPaso numero={4} pregunta="¿Cómo querés que se vea?" leyenda="Elegí el diseño y el fondo, generá la imagen y revisá cómo queda con el texto encima." />
-      <EditorConVistaPrevia controles={controles} previa={previa} />
+      <div className="mb-6">
+        <IndicePartes partes={partesVista} actual={parte} ir={(p) => void ir(p)} ocupado={ocupadoParte} />
+      </div>
+      {/* En el celu la vista previa se ve solo en Revisar: en las otras partes alarga el scroll. En escritorio queda fija al costado. */}
+      <EditorConVistaPrevia controles={controles} previa={<div className={parte === 'revisar' ? 'space-y-3' : 'hidden space-y-3 lg:block'}>{previa}</div>} />
     </section>
   )
 }
