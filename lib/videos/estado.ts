@@ -7,11 +7,11 @@
 
 import { error, responder, UUID } from '../agentes/http.ts'
 import { ORGANIZACION_PILOTO_ID } from '../organizacion.ts'
-import { ErrorSupabase, rpc, seleccionar } from '../supabase/rest.ts'
+import { ErrorSupabase, seleccionar } from '../supabase/rest.ts'
 import { autorizarLector } from './autorizar.ts'
 import { BUCKET_VIDEOS } from './constantes.ts'
 import { firmar, vistaReel, type FilaReel } from './lista.ts'
-import { MINUTOS_REEL_CORTADO } from './tipos.ts'
+import { vencerCortados } from './pantalla.ts'
 
 type Entorno = Record<string, string | undefined>
 type Fetch = typeof fetch
@@ -24,12 +24,8 @@ export async function manejarEstadoVideo(request: Request, id: string, entorno: 
   if (!UUID.test(id)) return error('No se encontró el reel.', 404)
 
   try {
-    try {
-      await rpc(supabase, 'vencer_videos', { p_org: ORGANIZACION_PILOTO_ID, p_minutos: MINUTOS_REEL_CORTADO }, f)
-    } catch (e) {
-      // Limpiar no es lo que se pidió: si falla, igual se responde el estado.
-      console.error('videos: no se pudieron vencer los cortados', e instanceof ErrorSupabase ? e.message : 'error interno')
-    }
+    // Limpiar no es lo que se pidió: si falla, igual se responde el estado.
+    await vencerCortados(supabase, f)
     const [fila] = await seleccionar<FilaReel & { promociones: { modelo: string } | null }>(
       supabase,
       'videos',

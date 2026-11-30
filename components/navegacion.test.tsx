@@ -17,6 +17,13 @@ function abrir() {
 }
 
 describe('<Navegacion>', () => {
+  it('Reels es una sección aparte, a la vista (no escondida en "Más")', () => {
+    expect(SECCIONES.find((x) => x.href === '/reels')).toMatchObject({ nombre: 'Reels', grupo: 'principal', construida: true })
+    render(<Navegacion activa="/reels/abc" />)
+    expect(screen.getByRole('link', { name: 'Reels' })).toHaveAttribute('href', '/reels')
+    expect(screen.getByRole('link', { name: 'Reels' })).toHaveAttribute('aria-current', 'page')
+  })
+
   it('la marca lleva al inicio y Promociones y Resultados están a la vista', () => {
     render(<Navegacion activa="/" />)
     expect(screen.getByRole('link', { name: '999 Motos' })).toHaveAttribute('href', '/')
