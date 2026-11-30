@@ -8,7 +8,9 @@ import { esCopiaFiel } from '@/lib/promocion/copia/tipos'
 import type { DetallePromocion } from '@/lib/promocion/pantalla'
 import { esPlantillaDiseno, type PromocionVista } from '@/lib/promocion/tipos'
 import { esGrilla } from '@/lib/promocion/varias/tipos'
+import type { ResumenFinal } from '@/lib/promocion/resumen-final'
 import { BotonesFormatos } from './botones-formatos'
+import { ResumenDeLoHecho } from './resumen-final'
 import { BotonesFormatosCopia } from './botones-formatos-copia'
 import { BarraAccion } from '@/components/ui/barra-accion'
 import { EnlaceDescarga } from '@/components/ui/enlace-descarga'
@@ -25,11 +27,14 @@ export function PasoFinal({
   placa,
   puedeEditar,
   copia,
+  resumen,
 }: {
   promocion: PromocionVista
   placa: { url: string | null; descarga: string | null } | null
   puedeEditar: boolean
   /** Solo la copia fiel (ADR-040): las imágenes de otros formatos ya generadas y lo necesario para pedir otra por la compuerta. */
+  /** Lo que se hizo en la promoción, ya calculado en el servidor. */
+  resumen?: ResumenFinal
   copia?: { formatosExtra: DetallePromocion['formatosExtra']; apagado: string | null; topeUsd: number | null; gastadoUsd: number; motor: string }
 }) {
   const router = useRouter()
@@ -69,6 +74,8 @@ export function PasoFinal({
         ) : (
           <Estado>No se pudo mostrar la imagen ahora. Volvé a abrir esta pantalla en un momento.</Estado>
         )}
+
+        {resumen && <ResumenDeLoHecho resumen={resumen} />}
 
         <BarraAccion>
           {placa?.descarga && (

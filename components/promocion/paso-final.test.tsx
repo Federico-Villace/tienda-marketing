@@ -108,3 +108,36 @@ describe('<PasoFinal> · copia fiel (ADR-040)', () => {
     expect(screen.queryByTestId('botones-formatos-copia')).toBeNull()
   })
 })
+
+describe('<PasoFinal> · resumen de lo hecho', () => {
+  const resumen = {
+    marca: 'Benelli Store Quilmes',
+    motos: [{ modelo: 'TRK 502', precio: '$ 4.500.000', promo: '12 cuotas sin interés' }],
+    texto: 'Tu próxima aventura',
+    diseno: 'Impactante',
+    fondo: null,
+    imagenes: { cantidad: 2, motor: 'gemini-nano-banana-2.1' },
+    formatosExtra: 0,
+    aprobacion: { version: 1, aprobadoEn: '2026-10-25T15:00:00+00:00' },
+    costoIa: { usd: 0.09, aprox: false },
+  }
+
+  it('muestra lo que se armó y el costo de ESTA promoción, sin ningún control propio', () => {
+    render(<PasoFinal {...props} resumen={resumen} />)
+    const r = screen.getByRole('region', { name: 'Resumen de lo que hiciste' })
+    expect(r).toHaveTextContent('TRK 502')
+    expect(r).toHaveTextContent('US$ 0,09')
+    expect(r.querySelectorAll('button, a, input, select, textarea')).toHaveLength(0)
+  })
+
+  it('si a una generación le faltó el costo real, el total dice aprox.', () => {
+    render(<PasoFinal {...props} resumen={{ ...resumen, costoIa: { usd: 0.09, aprox: true } }} />)
+    expect(screen.getByRole('region', { name: 'Resumen de lo que hiciste' })).toHaveTextContent('US$ 0,09 aprox.')
+  })
+
+  it('un lector lo ve igual, sin botones de edición', () => {
+    render(<PasoFinal {...props} puedeEditar={false} resumen={resumen} />)
+    expect(screen.getByRole('region', { name: 'Resumen de lo que hiciste' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Volver a editar' })).toBeNull()
+  })
+})

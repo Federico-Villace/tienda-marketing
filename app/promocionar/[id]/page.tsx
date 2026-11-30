@@ -29,6 +29,7 @@ import { esCopiaFiel, MOTOR_COPIA_POR_DEFECTO } from '@/lib/promocion/copia/tipo
 import { leerInspiraciones, type InspiracionElegible } from '@/lib/imagenes/inspiraciones'
 import { leerDetallePromocion, leerFotosParaPromocion, type DetallePromocion } from '@/lib/promocion/pantalla'
 import { ErrorDeCarga } from '@/components/error-de-carga'
+import { resumenFinal } from '@/lib/promocion/resumen-final'
 
 export const dynamic = 'force-dynamic'
 
@@ -173,7 +174,7 @@ export default async function Promocion({ params, searchParams }: { params: Prom
         />
       )}
       {visible === 5 && conResumen(<PasoAprobar promocion={promocion} marca={{ nombre: detalle.marca.nombre, usuarioIg: detalle.marca.usuarioIg }} placaUrl={detalle.placa?.url ?? null} puedeEditar={ctx.puedeEditar} />)}
-      {visible === 6 && conResumen(<PasoFinal promocion={promocion} placa={detalle.placa} puedeEditar={ctx.puedeEditar} copia={{ formatosExtra: detalle.formatosExtra, apagado: ctx.imagen.apagado, topeUsd: ctx.imagen.topeUsd, gastadoUsd: detalle.gastadoUsd, motor: esCopiaFiel(promocion.plantilla) ? MOTOR_COPIA_POR_DEFECTO : ctx.imagen.motor }} />)}
+      {visible === 6 && conResumen(<PasoFinal promocion={promocion} placa={detalle.placa} puedeEditar={ctx.puedeEditar} resumen={resumenFinal({ marca: detalle.marca.nombre, promocion, textosCostoUsd: detalle.textos?.costoUsd ?? null, escenas: detalle.escenas, formatosExtra: detalle.formatosExtra, aprobaciones: detalle.aprobaciones })} copia={{ formatosExtra: detalle.formatosExtra, apagado: ctx.imagen.apagado, topeUsd: ctx.imagen.topeUsd, gastadoUsd: detalle.gastadoUsd, motor: esCopiaFiel(promocion.plantilla) ? MOTOR_COPIA_POR_DEFECTO : ctx.imagen.motor }} />)}
     </main>
     </ProveedorDiseno>
   )
