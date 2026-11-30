@@ -2,7 +2,9 @@
  * Cliente de la Interactions API de Gemini para VIDEO (modelo Omni), con fetch inyectado y sin SDK.
  *
  * Una request = un clip de la moto, desde la foto real, en modo SÍNCRONO (la documentación lo recomienda: sin
- * `background`, sin `store`). La clave viaja SOLO en el header x-goog-api-key, nunca en la URL ni en el body, y no
+ * `background`). Va con `store: true` porque Gemini lo exige para entregar por `uri` (400 si no); Google guarda la
+ * interacción (foto de la moto y clip) por su plazo de retención. La entrega inline evitaría eso, pero la doc la limita
+ * a videos chicos (< 4 MB) y un reel de 15 s la pasa. La clave viaja SOLO en el header x-goog-api-key, nunca en la URL ni en el body, y no
  * aparece en ningún error. El video vuelve por `uri` (archivo de Google): antes de bajarlo se verifica que el host sea
  * el de Google, para no mandarle la clave a otro lado.
  *
@@ -112,7 +114,7 @@ export async function pedirVideo(p: PedidoVideo, deps: DepsVideo): Promise<Resul
       { type: 'image', mime_type: p.foto.mimeType, data: fotoBase64 },
     ],
     response_format: { type: 'video', aspect_ratio: '9:16', resolution: p.resolucion, duration: `${p.duracionS}s`, delivery: 'uri' },
-    store: false,
+    store: true,
   }
 
   let texto: string

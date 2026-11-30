@@ -41,6 +41,12 @@ puede deformar o inventar texto: el precio, el logo y las condiciones **no puede
 
 ---
 
+**Adenda (2026-12-01): el video va con `store: true`.** En producción Gemini respondió 400 *"store=true is
+required when response format has video delivery set to URI"*. A diferencia de las imágenes (`store:false`), el
+reel se pide con `store: true`: Google retiene la interacción (la foto de la moto y el clip, nada de la promo ni
+precios) por su plazo de retención. La entrega inline no lo exige, pero la doc la deja para videos de menos de
+4 MB y un reel de 15 s la pasa. La foto es de producto: se acepta.
+
 ## ADR-042 · Pasos más cortos: el paso 4 en cuatro partes, obligatorios claros y un resumen al final
 
 **Fecha:** 2026-11-30 · **Estado:** Aceptada · **Extiende:** ADR-041 · **Solo UI:** sin base de datos, sin migraciones y sin tocar la compuerta de costo

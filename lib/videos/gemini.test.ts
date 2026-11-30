@@ -45,7 +45,8 @@ describe('pedirVideo: request', () => {
     expect(String(init.body)).not.toContain(CLAVE)
   })
 
-  it('el body exacto: prompt + foto, video 9:16 en 720p, duración "8s", entrega por uri y store:false', async () => {
+  // Gemini responde 400 "store=true is required when response format has video delivery set to URI".
+  it('el body exacto: prompt + foto, video 9:16 en 720p, duración "8s", entrega por uri y store:true', async () => {
     const f = vi.fn(async () => inline())
     await pedirVideo(pedido(), deps(f))
     expect(JSON.parse(String(llamada(f)[1].body))).toEqual({
@@ -55,7 +56,7 @@ describe('pedirVideo: request', () => {
         { type: 'image', mime_type: 'image/jpeg', data: Buffer.from(FOTO).toString('base64') },
       ],
       response_format: { type: 'video', aspect_ratio: '9:16', resolution: '720p', duration: '8s', delivery: 'uri' },
-      store: false,
+      store: true,
     })
   })
 
