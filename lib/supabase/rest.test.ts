@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { actualizar, ErrorSupabase, insertar, rpc, seleccionar, upsert } from './rest'
+import { actualizar, actualizarFilas, ErrorSupabase, insertar, rpc, seleccionar, upsert } from './rest'
 
 const s = { url: 'https://abc.supabase.co', secretKey: 'sb_secret_xyz' }
 
@@ -61,6 +61,23 @@ describe('insertar y actualizar', () => {
     const [url, init] = f.mock.calls[0]!
     expect(init?.method).toBe('PATCH')
     expect(new URL(String(url)).searchParams.get('id')).toBe('eq.s1')
+  })
+})
+
+describe('actualizarFilas (cambio condicionado)', () => {
+  it('hace PATCH con los filtros tal cual y devuelve las filas que cambió', async () => {
+    const f = responder([{ id: 'v1' }])
+    const filas = await actualizarFilas<{ id: string }>(s, 'videos', { id: 'eq.v1', estado: 'eq.generando' }, { estado: 'armando' }, f)
+    expect(filas).toEqual([{ id: 'v1' }])
+    const c = llamada(f)
+    expect(c.metodo).toBe('PATCH')
+    expect(c.url.searchParams.get('estado')).toBe('eq.generando')
+    expect(c.headers.get('prefer')).toBe('return=representation')
+    expect(c.cuerpo).toEqual({ estado: 'armando' })
+  })
+
+  it('si ninguna fila cumple el filtro devuelve una lista vacía', async () => {
+    expect(await actualizarFilas(s, 'videos', { id: 'eq.v1', estado: 'eq.x' }, { estado: 'y' }, responder([]))).toEqual([])
   })
 })
 

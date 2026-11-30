@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { ErrorGemini } from '../productor/gemini'
-import { pedirVideo, TIMEOUT_VIDEO_MS, type PedidoVideo } from './gemini'
+import { pedirVideo, PRESUPUESTO_VIDEO_MS, TIMEOUT_VIDEO_MS, type PedidoVideo } from './gemini'
 
 const CLAVE = 'AIza-clave-secreta-123'
 const HOST = 'https://generativelanguage.googleapis.com'
@@ -124,6 +124,21 @@ describe('pedirVideo: respuesta', () => {
     const d = { f: f as unknown as typeof fetch, esperar: vi.fn(async () => { t += 3000 }), ahora: () => t }
     await expect(pedirVideo(pedido(), d)).rejects.toMatchObject({ status: 504 })
     expect(f.mock.calls.length).toBeLessThan(30)
+  })
+
+  it('el presupuesto total del pedido acota la espera del archivo (la función tiene un maxDuration)', async () => {
+    const uri = `${HOST}/v1beta/files/abc:download?alt=media`
+    let t = 0
+    const f = vi.fn(async (u: string) => (u.endsWith('/interactions') ? conUri(uri) : json({ state: 'PROCESSING' })))
+    const d = { f: f as unknown as typeof fetch, esperar: vi.fn(async () => { t += 3000 }), ahora: () => t }
+    await expect(pedirVideo(pedido({ presupuestoMs: 7000 }), d)).rejects.toMatchObject({ status: 504 })
+    // 1 pedido + como mucho 4 consultas del archivo (0, 3, 6 y 9 s): nunca los 20 intentos de la espera máxima.
+    expect(f.mock.calls.length).toBeLessThanOrEqual(5)
+  })
+
+  it('el presupuesto por defecto deja margen bajo los 300 s de la ruta', () => {
+    expect(PRESUPUESTO_VIDEO_MS).toBeLessThan(300_000)
+    expect(PRESUPUESTO_VIDEO_MS).toBeGreaterThan(TIMEOUT_VIDEO_MS)
   })
 
   it('sin video en la respuesta (bloqueo de seguridad) devuelve sinVideo con el usage', async () => {

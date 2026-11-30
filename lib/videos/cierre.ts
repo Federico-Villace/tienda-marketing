@@ -72,5 +72,9 @@ export async function armarCierre(s: Supabase, promo: FilaPromocion, f: Fetch, d
   return { png, hash: createHash('sha256').update(png).digest('hex') }
 }
 
-/** Dónde vive el cierre de un reel en el bucket `videos`. */
-export const rutaCierre = (videoId: string): string => `${ORGANIZACION_PILOTO_ID}/${videoId}/cierre.png`
+/**
+ * Dónde vive el cierre de un reel en el bucket `videos`. El primero se llama cierre.png; si la promoción se vuelve a aprobar y se rearma,
+ * el nuevo lleva su hash (el bucket no pisa archivos: cada cierre es un archivo distinto).
+ */
+export const rutaCierre = (videoId: string, hash?: string): string =>
+  `${ORGANIZACION_PILOTO_ID}/${videoId}/${hash ? `cierre-${hash.slice(0, 12)}.png` : 'cierre.png'}`

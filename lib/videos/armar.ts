@@ -108,3 +108,8 @@ export async function binarioFfmpeg(): Promise<string> {
   const { default: instalador } = await import('@ffmpeg-installer/ffmpeg')
   return binarioEjecutable(instalador.path)
 }
+
+/** armarReel con el ffmpeg real del servidor. */
+export async function armarReelConFfmpeg(clip: Uint8Array, cierrePng: Uint8Array): Promise<Uint8Array> {
+  return armarReel({ ejecutar: ejecutarFfmpegReal, binario: await binarioFfmpeg() }, clip, cierrePng)
+}

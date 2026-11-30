@@ -25,6 +25,11 @@ export const TIMEOUT_VIDEO_MS = 230_000
 /** Cuánto se espera a que el archivo del clip quede ACTIVE y cada cuánto se pregunta. */
 export const ESPERA_ARCHIVO_MAX_MS = 60_000
 export const ESPERA_ARCHIVO_CADA_MS = 3_000
+/**
+ * Cuánto puede durar TODO el pedido (generar + esperar el archivo + bajarlo). La ruta que lo corre tiene maxDuration 300 s y antes
+ * de llamar ya gastó unos segundos: lo que pasa de acá se corta y se registra como timeout.
+ */
+export const PRESUPUESTO_VIDEO_MS = 270_000
 /** Cuánto se espera la descarga del clip ya listo. */
 export const TIMEOUT_DESCARGA_MS = 60_000
 const MAX_BYTES_VIDEO = 50 * 1024 * 1024
@@ -38,6 +43,8 @@ export type PedidoVideo = {
   readonly duracionS: number
   readonly resolucion: ResolucionVideo
   readonly timeoutMs?: number
+  /** Tope de todo el pedido; por defecto PRESUPUESTO_VIDEO_MS. */
+  readonly presupuestoMs?: number
 }
 
 export type ResultadoVideo =
@@ -96,6 +103,7 @@ export async function pedirVideo(p: PedidoVideo, deps: DepsVideo): Promise<Resul
   const fotoBase64 = Buffer.from(p.foto.bytes).toString('base64')
   const limp = (t: string) => limpiar(t, p.apiKey, fotoBase64)
   const cabeceras = { 'x-goog-api-key': p.apiKey }
+  const limiteTotal = ahora() + (p.presupuestoMs ?? PRESUPUESTO_VIDEO_MS)
 
   const cuerpo = {
     model: p.modelo,
@@ -115,7 +123,7 @@ export async function pedirVideo(p: PedidoVideo, deps: DepsVideo): Promise<Resul
       method: 'POST',
       headers: { ...cabeceras, 'content-type': 'application/json' },
       body: JSON.stringify(cuerpo),
-      signal: AbortSignal.timeout(p.timeoutMs ?? TIMEOUT_VIDEO_MS),
+      signal: AbortSignal.timeout(Math.min(p.timeoutMs ?? TIMEOUT_VIDEO_MS, Math.max(1, limiteTotal - ahora()))),
     })
     ok = respuesta.ok
     status = respuesta.status
@@ -155,7 +163,7 @@ export async function pedirVideo(p: PedidoVideo, deps: DepsVideo): Promise<Resul
   if (typeof bloque.data === 'string') {
     bytes = new Uint8Array(Buffer.from(bloque.data, 'base64'))
   } else {
-    bytes = await bajarArchivo(bloque.uri!, cabeceras, f, esperar, ahora, limp)
+    bytes = await bajarArchivo(bloque.uri!, cabeceras, f, esperar, ahora, limp, limiteTotal)
   }
   if (bytes.length === 0) return { sinVideo: 'Gemini devolvió un video vacío.', usage }
   if (bytes.length > MAX_BYTES_VIDEO) return { sinVideo: 'El video supera los 50 MB.', usage }
@@ -169,12 +177,13 @@ async function bajarArchivo(
   esperar: (ms: number) => Promise<void>,
   ahora: () => number,
   limp: (t: string) => string,
+  limiteTotal: number,
 ): Promise<Uint8Array> {
   const id = idDeArchivo(uri)
   // La clave solo se le manda a Google: una uri de otro host se descarta.
   if (id === null) throw new ErrorGemini(502, 'Gemini devolvió una dirección de video que no es de Google.')
 
-  const limite = ahora() + ESPERA_ARCHIVO_MAX_MS
+  const limite = Math.min(ahora() + ESPERA_ARCHIVO_MAX_MS, limiteTotal)
   for (;;) {
     let estado: string | undefined
     try {
@@ -193,7 +202,7 @@ async function bajarArchivo(
   }
 
   try {
-    const r = await f(`${BASE}/files/${id}:download?alt=media`, { headers: cabeceras, signal: AbortSignal.timeout(TIMEOUT_DESCARGA_MS) })
+    const r = await f(`${BASE}/files/${id}:download?alt=media`, { headers: cabeceras, signal: AbortSignal.timeout(Math.min(TIMEOUT_DESCARGA_MS, Math.max(1, limiteTotal - ahora()))) })
     if (!r.ok) throw new ErrorGemini(r.status, `Gemini ${r.status}: ${limp(await r.text())}`)
     return new Uint8Array(await r.arrayBuffer())
   } catch (e) {

@@ -100,6 +100,20 @@ export async function actualizar(
   await pedir(s, tabla, filtro, { method: 'PATCH', headers: headers(s), body: JSON.stringify(cambios) }, f)
 }
 
+/**
+ * PATCH con los filtros tal cual (`{ estado: 'eq.generando' }`) que devuelve las filas que cambió. Sirve para un cambio
+ * condicionado: si otra ejecución ya movió la fila, devuelve [] y quien llama sabe que no le tocaba.
+ */
+export async function actualizarFilas<T>(
+  s: Supabase,
+  tabla: string,
+  filtros: Record<string, string>,
+  cambios: object,
+  f: Fetch,
+): Promise<T[]> {
+  return (await pedir<T[] | null>(s, tabla, filtros, { method: 'PATCH', headers: headers(s, 'return=representation'), body: JSON.stringify(cambios) }, f)) ?? []
+}
+
 export const seleccionar = <T>(s: Supabase, tabla: string, params: Record<string, string>, f: Fetch) =>
   pedir<T[]>(s, tabla, params, { method: 'GET', headers: headers(s) }, f)
 

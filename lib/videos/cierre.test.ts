@@ -103,4 +103,7 @@ describe('rutaCierre', () => {
   it('vive en el bucket videos, en la carpeta del reel', () => {
     expect(rutaCierre('v1')).toBe(`${ORGANIZACION_PILOTO_ID}/v1/cierre.png`)
   })
+  it('un cierre rearmado lleva su hash en el nombre (no se pisa el anterior)', () => {
+    expect(rutaCierre('v1', 'abcdef0123456789ffff')).toBe(`${ORGANIZACION_PILOTO_ID}/v1/cierre-abcdef012345.png`)
+  })
 })

@@ -59,7 +59,7 @@ export type PantallaReels = {
   restanteUsd: number | null
 }
 
-type FilaVideo = {
+export type FilaReel = {
   id: string
   promocion_id: string
   estado: EstadoVideo
@@ -74,12 +74,32 @@ type FilaVideo = {
   generaciones: { costo_real_usd: number | string | null; costo_estimado_usd: number | string; estado: string } | null
 }
 
+/** Un reel como lo ve la pantalla. `url` es la URL firmada del video (solo si está listo). */
+export function vistaReel(v: FilaReel, modelo: string, url: string | null): ReelVista {
+  const gen = v.generaciones
+  const listaUrl = v.estado === 'listo' ? url : null
+  return {
+    id: v.id,
+    estado: v.estado,
+    estilo: v.estilo,
+    duracionS: v.duracion_s,
+    error: v.error,
+    costoUsd: gen ? Number(gen.costo_real_usd ?? gen.costo_estimado_usd) : 0,
+    aprobado: v.aprobado,
+    creadoEn: v.creado_en,
+    iniciadoEn: v.iniciado_en,
+    videoUrl: listaUrl,
+    descargaUrl: listaUrl ? `${listaUrl}&download=${encodeURIComponent(nombreDeArchivo(modelo))}` : null,
+    puedeArmarDeNuevo: v.estado === 'fallido' && v.clip_ruta !== null,
+  }
+}
+
 const redondear = (n: number): number => Math.round(n * 1e6) / 1e6
 
 const nombreDeArchivo = (modelo: string): string =>
   `reel-${modelo.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'moto'}.mp4`
 
-async function firmar(s: Supabase, bucket: string, rutas: string[], f: Fetch): Promise<Map<string, string>> {
+export async function firmar(s: Supabase, bucket: string, rutas: string[], f: Fetch): Promise<Map<string, string>> {
   try {
     return await firmarUrls(s, bucket, rutas, VIGENCIA_URL_VIDEO_S, f)
   } catch (e) {
@@ -103,7 +123,7 @@ export async function leerReels(s: Supabase, f: Fetch, opciones: { topeUsd?: num
   const mes = { gastadoUsd, topeUsd, restanteUsd: topeUsd === null ? null : redondear(Math.max(0, topeUsd - gastadoUsd)) }
   if (promos.length === 0) return { promociones: [], ...mes }
 
-  const videos = await seleccionar<FilaVideo>(
+  const videos = await seleccionar<FilaReel>(
     s,
     'videos',
     {
@@ -135,24 +155,7 @@ export async function leerReels(s: Supabase, f: Fetch, opciones: { topeUsd?: num
         motivo: varias ? 'Por ahora los reels son de una sola moto: esta placa lleva varias.' : null,
         reels: videos
           .filter((v) => v.promocion_id === p.id)
-          .map((v): ReelVista => {
-            const url = v.estado === 'listo' && v.video_ruta ? (urlsVideo.get(v.video_ruta) ?? null) : null
-            const gen = v.generaciones
-            return {
-              id: v.id,
-              estado: v.estado,
-              estilo: v.estilo,
-              duracionS: v.duracion_s,
-              error: v.error,
-              costoUsd: gen ? Number(gen.costo_real_usd ?? gen.costo_estimado_usd) : 0,
-              aprobado: v.aprobado,
-              creadoEn: v.creado_en,
-              iniciadoEn: v.iniciado_en,
-              videoUrl: url,
-              descargaUrl: url ? `${url}&download=${encodeURIComponent(nombreDeArchivo(p.modelo))}` : null,
-              puedeArmarDeNuevo: v.estado === 'fallido' && v.clip_ruta !== null,
-            }
-          }),
+          .map((v) => vistaReel(v, p.modelo, urlsVideo.get(v.video_ruta ?? '') ?? null)),
       }
     }),
     ...mes,
